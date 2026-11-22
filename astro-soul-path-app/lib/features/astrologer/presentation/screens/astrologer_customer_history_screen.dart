@@ -12,10 +12,12 @@ class AstrologerCustomerHistoryScreen extends StatefulWidget {
     super.key,
     this.api,
     this.sessionStore,
+    this.kundliSelection = false,
   });
 
   final AstrologerPortalApi? api;
   final AuthSessionStore? sessionStore;
+  final bool kundliSelection;
 
   @override
   State<AstrologerCustomerHistoryScreen> createState() =>
@@ -341,9 +343,22 @@ class _AstrologerCustomerHistoryScreenState
       (groups[key] ??= []).add(item);
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Customer History')),
+      appBar: AppBar(
+        title: Text(
+          widget.kundliSelection
+              ? 'Choose a Kundli consultation'
+              : 'Customer History',
+        ),
+      ),
       body: Column(
         children: [
+          if (widget.kundliSelection)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Choose an assigned consultation and open Kundli permission. Generation requires customer consent and your active ₹3,500 / 365-day plan. There is no subscription generation quota.',
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(

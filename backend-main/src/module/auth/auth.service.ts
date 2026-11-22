@@ -1358,8 +1358,11 @@ export class AuthService {
     };
   }
 
-  async loginAdminWithFirebaseEmail(_idToken: string): Promise<never> {
-    throw new UnauthorizedException('Admin access requires Google sign-in');
+  loginAdminWithFirebaseEmail(_idToken: string): Promise<never> {
+    void _idToken;
+    return Promise.reject(
+      new UnauthorizedException('Admin access requires Google sign-in'),
+    );
   }
 
   async verifyAdminContext(accessToken:string){

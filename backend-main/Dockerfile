@@ -30,13 +30,13 @@ WORKDIR /app
 
 COPY package*.json ./
 
-COPY prisma ./prisma
 
 # Optional peers include the dev-only Prisma CLI; generated client is copied below.
 # Lifecycle scripts stay disabled, so runtime installation cannot generate/migrate.
 RUN npm ci --omit=dev --omit=optional --ignore-scripts
 
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/assets ./assets
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 
 ENV NODE_ENV=production

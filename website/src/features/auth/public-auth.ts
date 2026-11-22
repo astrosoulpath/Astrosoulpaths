@@ -14,9 +14,9 @@ export function beginPublicAuthAttempt() {
 }
 export type Portal = "customer" | "astrologer";
 export type SessionResult = {
-  authContext?: 'customer' | 'astrologer' | 'admin';
   success?: boolean;
   portal?: string;
+  authContext?: Portal;
   role?: string;
   nextStep?: string;
   accessToken?: string;

@@ -1,0 +1,10 @@
+{
+  "status": "SOURCE_CONTRACT_ONLY_NO_DATABASE_EXECUTION",
+  "approvedSecurityBaseline": "3e493be5e5b9f0730a0913494ea3cdbcc23fd9c0",
+  "runtimeSchemaPath": "backend-main/prisma/schema.prisma",
+  "runtimeSchemaSha256": "15a247bb0ee470ff7c0310cd96c2fba9c3c8a2112bc0c13bc06cc413ca4e99b1",
+  "migrationSchemaPath": "review/payments/fresh-production-prisma/schema.prisma",
+  "migrationSchemaSha256": "594877fc70965691dc6f7bb07e2ffb61cdab820592527f7f497c2f69eab88893",
+  "onlyPermittedDifference": "Migration-only directUrl = env(\"DIRECT_URL\") line; runtime has no owner credential variable",
+  "historicalMigrationReceiptsRewritten": false
+}

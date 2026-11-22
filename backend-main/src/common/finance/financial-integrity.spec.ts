@@ -444,7 +444,9 @@ describe('earning release eligibility', () => {
       MAINTENANCE_EARNINGS_RELEASE_ENABLED: 'true',
     };
   });
-  afterEach(() => { process.env = originalEnv; });
+  afterEach(() => {
+    process.env = originalEnv;
+  });
   it('does not release paid, reversed or withdrawal-reserved earnings', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 0 });
     await new EarningReleaseProcessor({

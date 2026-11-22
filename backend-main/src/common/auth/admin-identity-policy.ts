@@ -22,7 +22,9 @@ export function readAllowedAdminUid(
     !uid ||
     uid.length > 128 ||
     uid !== uid.trim() ||
-    /[\s,;\[\]{}"']/.test(uid)
+    /[\s,;{}"']/.test(uid) ||
+    uid.includes('[') ||
+    uid.includes(']')
   ) {
     throw new ForbiddenException('Admin authentication is not configured');
   }
@@ -35,18 +37,30 @@ export function rejectLegacyAdminAuthentication(): void {
   );
 }
 
+function hasGoogleSubject(subjects: unknown, subject: unknown): boolean {
+  return (
+    typeof subject === 'string' &&
+    Array.isArray(subjects) &&
+    subjects.some(
+      (value: unknown) => typeof value === 'string' && value === subject,
+    )
+  );
+}
+
 export async function authorizeAdminIdentity(
   identity: Identity,
   users: Pick<UserService, 'getAdminByFirebaseUid'>,
 ) {
   const allowed = readAllowedAdminUid();
   if (
+    typeof identity.uid !== 'string' ||
+    typeof identity.email !== 'string' ||
     identity.uid !== allowed ||
     identity.firebaseUserDisabled ||
     identity.signInProvider !== 'google.com' ||
     !identity.googleSubject ||
     identity.googleEmail !== identity.email ||
-    !identity.tokenGoogleSubjects?.includes(identity.googleSubject)
+    !hasGoogleSubject(identity.tokenGoogleSubjects, identity.googleSubject)
   ) {
     throw new ForbiddenException('Admin identity is not authorized');
   }
@@ -71,8 +85,8 @@ export async function authorizeAdminToken(
 ) {
   readAllowedAdminUid();
   const proof = await verifyContextSession(token, 'admin', {
-    getAdminByFirebaseUid: uid => users.getAdminByFirebaseUid(uid),
-    getUserByFirebaseUid: uid => users.getAdminByFirebaseUid(uid),
+    getAdminByFirebaseUid: (uid) => users.getAdminByFirebaseUid(uid),
+    getUserByFirebaseUid: (uid) => users.getAdminByFirebaseUid(uid),
   });
   return { uid: proof.uid, user: proof.user };
 }

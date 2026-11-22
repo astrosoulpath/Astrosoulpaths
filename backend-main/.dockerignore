@@ -33,3 +33,20 @@ database-safety-*
 **/.runtime
 **/*.dump
 **/*.backup
+
+# Exclude private credentials and local verification tools from every image layer.
+**/*adminsdk*.json
+**/service-account*.json
+**/service_account*.json
+**/*.pem
+**/*.key
+secrets
+.pnpm-store
+.tools
+**/*.bak
+**/*.bak-*
+**/*.before-*
+**/*.dump
+**/*.sqlite
+**/*.sqlite3
+**/*.csv

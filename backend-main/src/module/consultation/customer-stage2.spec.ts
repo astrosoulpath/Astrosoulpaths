@@ -7,9 +7,6 @@ import { Prisma } from '@prisma/client';
 import { PaymentsService } from '../payments/payments.service';
 
 describe('customer Stage 2 boundaries (mocked persistence/providers)', () => {
-  const prior={schema:process.env.FINANCIAL_SCHEMA_READY,lifecycle:process.env.FINANCIAL_LIFECYCLE_V2_ENABLED,hold:process.env.FINANCIAL_APPROVED_HOLD_SECONDS};
-  beforeEach(()=>{process.env.FINANCIAL_SCHEMA_READY='true';process.env.FINANCIAL_LIFECYCLE_V2_ENABLED='true';process.env.FINANCIAL_APPROVED_HOLD_SECONDS='0';});
-  afterEach(()=>{for(const [key,value] of [['FINANCIAL_SCHEMA_READY',prior.schema],['FINANCIAL_LIFECYCLE_V2_ENABLED',prior.lifecycle],['FINANCIAL_APPROVED_HOLD_SECONDS',prior.hold]]){if(value===undefined)delete process.env[key!];else process.env[key!]=value;}});
   it.each(['USD','EUR',undefined])('never credits a mismatched payment/wallet currency %s',async currency=>{
     const tx:any={wallet:{findUnique:jest.fn().mockResolvedValue({id:'wallet',currency}),update:jest.fn()}};
     const service:any=Object.create(PaymentsService.prototype);
@@ -19,7 +16,19 @@ describe('customer Stage 2 boundaries (mocked persistence/providers)', () => {
   it.each(['USD','EUR',undefined])('rejects unsupported paid wallet currency %s before session or reservation writes',async currency=>{
     const tx:any={callSession:{findFirst:jest.fn().mockResolvedValue(null),create:jest.fn()},wallet:{upsert:jest.fn().mockResolvedValue({id:'wallet',currency,balance:new Prisma.Decimal(100),lockedBalance:new Prisma.Decimal(0)}),update:jest.fn()}};
     const repo=new ConsultationRepository({$transaction:async(fn:any)=>fn(tx)} as any);
-    await expect(repo.createConsultation({userId:'synthetic',mode:'audio',purchasedMinutes:5,amountCharged:10} as any)).rejects.toThrow('INR wallet');
+    const keys = ['FINANCIAL_LIFECYCLE_V2_ENABLED', 'FINANCIAL_SCHEMA_READY', 'FINANCIAL_APPROVED_HOLD_SECONDS'] as const;
+    const previous = keys.map(key => process.env[key]);
+    try {
+      process.env.FINANCIAL_LIFECYCLE_V2_ENABLED = 'true';
+      process.env.FINANCIAL_SCHEMA_READY = 'true';
+      process.env.FINANCIAL_APPROVED_HOLD_SECONDS = '86400';
+      await expect(repo.createConsultation({userId:'synthetic',mode:'audio',purchasedMinutes:5,amountCharged:10} as any)).rejects.toThrow('INR wallet');
+    } finally {
+      keys.forEach((key, index) => {
+        if (previous[index] === undefined) delete process.env[key];
+        else process.env[key] = previous[index];
+      });
+    }
     expect(tx.wallet.update).not.toHaveBeenCalled();expect(tx.callSession.create).not.toHaveBeenCalled();
   });
   it.each([0, -1, 1.5])('rejects invalid wallet page %s before ownership or DB access',async page=>{

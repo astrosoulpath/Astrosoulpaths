@@ -7,10 +7,10 @@ import { ConsultationKundliV1Service } from './consultation-kundli-v1.service';
 import { LocalVedicKundliProvider } from './providers/local-vedic-kundli.provider';
 import { KUNDLI_CONSENT_POLICY_VERSION } from './kundli-generation-consent';
 
-/** PREPARED ONLY. Do not import into AppModule until migration/policy/activation approval. */
+/** Opt-in integration. Default-OFF gates preserve schema/policy activation approval. */
 @Module({})
 export class ConsultationKundliV1Module {
-  /** Prepared integration API only; still not imported by any running module.
+  /** Integration API registered only when both explicit approval gates pass.
    * Both existing approval gates are required even to register routes/providers.
    * Service guards recheck the gates on requests; schema approval is separate.
    */

@@ -37,7 +37,7 @@ describe('prepared default-off V1 integration', () => {
     expect(module.imports).toHaveLength(2);
     expect(
       readFileSync(join(__dirname, 'kundli.module.ts'), 'utf8'),
-    ).not.toContain('ConsultationKundliV1Module');
+    ).toContain('ConsultationKundliV1Module.registerIfApproved()');
   });
 });
 

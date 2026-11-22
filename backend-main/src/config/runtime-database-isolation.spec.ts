@@ -1,8 +1,7 @@
 import { runtimePrismaOptions } from './runtime-database-isolation';
 import { PrismaService } from '../infrastructure/prisma/prisma.service';
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 
 const fixture =
   'postgresql://asp_sg_runtime_v1:synthetic@dpg-dbicfj8n74is73b23i90-a/astro_soul_path?sslmode=require&sslaccept=strict&connection_limit=5';
@@ -83,16 +82,13 @@ describe('production runtime database isolation (offline)', () => {
     }
   });
   it('keeps both source and generated runtime schemas free of DIRECT_URL', () => {
-    const clientRequire = createRequire(require.resolve('@prisma/client'));
-    const generatedSchema = resolve(
-      dirname(clientRequire.resolve('.prisma/client/default')),
-      'schema.prisma',
-    );
     for (const path of [
-      resolve(process.cwd(), 'prisma/schema.prisma'),
-      generatedSchema,
+      'prisma/schema.prisma',
+      'node_modules/.prisma/client/schema.prisma',
     ]) {
-      expect(readFileSync(path, 'utf8')).not.toContain('DIRECT_URL');
+      expect(readFileSync(resolve(process.cwd(), path), 'utf8')).not.toContain(
+        'DIRECT_URL',
+      );
     }
   });
 });

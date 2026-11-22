@@ -152,7 +152,7 @@ astrologerapp-main/
 
 
 # ============================================================
-# Local development / recovery artifacts — never deploy
+# Local development / recovery artifacts â€” never deploy
 # ============================================================
 *.bak
 *.bak-*
@@ -210,3 +210,10 @@ __pycache__/
 **/*.sqlite3
 **/*.tsbuildinfo
 /.codex-git-status-audit.txt
+
+# Private Render import; never publish
+/render-new-backend.env
+
+# Downloaded toolchains and package caches are never coordinated source inputs.
+/.pnpm-store/
+/.tools/

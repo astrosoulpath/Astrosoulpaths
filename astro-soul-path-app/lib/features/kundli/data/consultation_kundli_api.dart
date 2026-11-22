@@ -48,8 +48,19 @@ class ConsultationKundliApi {
   );
   Future<Map<String, dynamic>> revoke(String id) =>
       _request(id, 'consent', 'DELETE');
-  Future<Map<String, dynamic>> generate(String id, String key) =>
-      _request(id, 'generate', 'POST', {'requestKey': key, 'lang': 'en'});
+  Future<Map<String, dynamic>> generate(
+    String id,
+    String key, {
+    String language = 'en',
+  }) {
+    if (!const ['en', 'hi'].contains(language)) {
+      throw const ConsultationKundliException('Unsupported Kundli language.');
+    }
+    return _request(id, 'generate', 'POST', {
+      'requestKey': key,
+      'lang': language,
+    });
+  }
 
   Future<Map<String, dynamic>> _request(
     String id,

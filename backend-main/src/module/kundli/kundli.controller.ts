@@ -166,6 +166,7 @@ export class KundliController {
   async downloadMyKundliPdf(
     @CurrentUser() user: JWTPayload,
     @Res({ passthrough: true }) response: Response,
+    @Query('lang') requestedLanguage = 'en',
   ): Promise<StreamableFile> {
     const supabaseUserId = typeof user?.sub === 'string' ? user.sub.trim() : '';
 
@@ -173,9 +174,39 @@ export class KundliController {
       throw new UnauthorizedException('Authenticated customer is required');
     }
 
+    const language =
+      typeof requestedLanguage === 'string'
+        ? requestedLanguage.trim().toLowerCase()
+        : '';
+    if (
+      ![
+        'en',
+        'hi',
+        'bn',
+        'ta',
+        'te',
+        'mr',
+        'gu',
+        'kn',
+        'ml',
+        'pa',
+        'es',
+        'fr',
+        'de',
+        'pt',
+        'it',
+        'ja',
+        'ko',
+        'zh',
+        'ar',
+        'ru',
+      ].includes(language)
+    ) {
+      throw new BadRequestException('Unsupported Kundli PDF language');
+    }
     const result = await this.kundliService.generateMyKundli(
       supabaseUserId,
-      'en',
+      language,
     );
 
     const pdf = await this.kundliPdfService.generateProfileKundliPdf({
@@ -189,7 +220,7 @@ export class KundliController {
       latitude: result.profile.lat,
       longitude: result.profile.lon,
       timezone: result.profile.timezone,
-      lang: 'en',
+      lang: language,
       report: result.report as KundliReport,
     });
 

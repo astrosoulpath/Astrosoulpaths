@@ -21,7 +21,7 @@ import {
 } from './dto/consultation-kundli.dto';
 import { ConsultationKundliErrorFilter } from './consultation-kundli-error.filter';
 
-/** Prepared API. Deliberately NOT registered in KundliModule/AppModule. */
+/** Maintained consultation API; registered only through the approved opt-in module. */
 @Controller('kundli/v1/consultations')
 @UseGuards(ConsultationKundliAuthGuard)
 @UseFilters(ConsultationKundliErrorFilter)
