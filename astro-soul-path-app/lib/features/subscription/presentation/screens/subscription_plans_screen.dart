@@ -1,3 +1,9 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import '../../../../core/payments/play_billing_coordinator.dart';
+import '../../../../core/payments/google_play_sdk.dart';
+import '../../../../core/payments/play_verification_api.dart';
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
@@ -25,6 +31,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
     with WidgetsBindingObserver {
   final SubscriptionApi _api = SubscriptionApi();
   final WalletApi _walletApi = WalletApi();
+  final AuthSessionStore _sessionStore = AuthSessionStore();
 
   String _razorpayKeyId = '';
 
@@ -38,6 +45,14 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
   final int _ownerRevision = AuthSessionStore.sessionRevision;
   late final PendingWalletPaymentStore _pendingStore;
   bool _verificationInFlight = false;
+  PlayBillingCoordinator? _play;
+  StreamSubscription<String>? _playStates;
+  http.Client? _playHttp;
+  bool get _playEnabled =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      const bool.fromEnvironment('PLAY_BILLING_ENABLED', defaultValue: false);
+
   bool get _current =>
       mounted && _ownerRevision == AuthSessionStore.sessionRevision;
 
@@ -60,12 +75,48 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
 
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
 
+    if (_playEnabled) {
+      _playHttp = http.Client();
+      _play = PlayBillingCoordinator(
+        GooglePlaySdk(enabled: true),
+        BackendPlayVerificationApi(_sessionStore, _playHttp!),
+        enabled: true,
+      );
+      _playStates = _play!.states.listen((state) {
+        if (!mounted || !_current) return;
+        setState(() {
+          _paymentInProgress = state == 'PENDING';
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              state == 'ACTIVE'
+                  ? 'Payment verified. Subscription active.'
+                  : state == 'PENDING'
+                  ? 'Payment pending. Access is not granted yet.'
+                  : 'Payment status: $state',
+            ),
+          ),
+        );
+        if (state == 'ACTIVE' || state == 'EXPIRED') {
+          _initializeSubscriptionScreen();
+        }
+      });
+      _play!.start().catchError((Object _) {
+        if (mounted && _current) {
+          setState(() => _error = 'Play billing configuration unavailable.');
+        }
+      });
+    }
     _initializeSubscriptionScreen();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _playStates?.cancel();
+    _play?.dispose();
+    _playHttp?.close();
     _razorpay.clear();
     _api.close();
     _walletApi.close();
@@ -89,7 +140,9 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
 
     try {
       _pendingOrderId = await _pendingStore.read() ?? '';
-      final keyId = await _walletApi.getRazorpayPublicKeyId();
+      final keyId = _playEnabled
+          ? 'PLAY_SERVER_VERIFIED'
+          : await _walletApi.getRazorpayPublicKeyId();
 
       if (!mounted || !_current) return;
 
@@ -200,6 +253,22 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
   Future<void> _subscribe(SubscriptionPlan plan) async {
     if (!_current || _paymentInProgress) return;
     if (_pendingOrderId.isNotEmpty) return _verifyPendingPayment();
+    if (_playEnabled) {
+      try {
+        await _play!.buy(plan.name);
+      } catch (_) {
+        if (mounted && _current) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Play purchase not started. Check account and approved product pricing.',
+              ),
+            ),
+          );
+        }
+      }
+      return;
+    }
 
     if (_razorpayKeyId.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -483,6 +552,26 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen>
                 ),
               ),
               const SizedBox(height: 28),
+              if (_playEnabled && !_loading)
+                TextButton(
+                  onPressed: () async {
+                    try {
+                      await _play!.restore();
+                      await _initializeSubscriptionScreen();
+                    } catch (_) {
+                      if (context.mounted && mounted && _current) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Restore unavailable. Your existing purchases are unchanged.',
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  child: const Text('Restore Play purchases'),
+                ),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.only(top: 48),

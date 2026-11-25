@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { ArrowRight, Mail, ShieldCheck, Sparkles } from "lucide-react";
 
 const quickLinks = [
@@ -18,6 +18,7 @@ const serviceLinks = [
 ];
 
 const supportLinks = [
+  { label: "Delete Account", href: "/account/delete" },
   { label: "About Us", href: "/about" },
   { label: "Contact Us", href: "/contact" },
   { label: "Privacy Policy", href: "/privacy-policy" },
@@ -129,7 +130,27 @@ export default function Footer() {
             </nav>
           </div>
 
-          <div><h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#E1C14B]">Account</h3><nav className="mt-5 space-y-3" aria-label="Footer account links">{[['Login options','/login/choose'],['Customer signup','/signup'],['Astrologer Login','/astrologer/login'],['Become an Astrologer','/astrologer/register']].map(([label,href])=><Link key={href} href={href} className="block min-h-10 text-sm font-medium text-white/75 transition hover:text-white">{label}</Link>)}</nav></div>
+          <div>
+            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#E1C14B]">
+              Account
+            </h3>
+            <nav className="mt-5 space-y-3" aria-label="Footer account links">
+              {[
+                ["Login options", "/login/choose"],
+                ["Customer signup", "/signup"],
+                ["Astrologer Login", "/astrologer/login"],
+                ["Become an Astrologer", "/astrologer/register"],
+              ].map(([label, href]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="block min-h-10 text-sm font-medium text-white/75 transition hover:text-white"
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </div>
           <div>
             <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#E1C14B]">
               Support

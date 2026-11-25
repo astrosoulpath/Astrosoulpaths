@@ -2,7 +2,7 @@
  * Shared Android SDK level for plugins that still read
  * rootProject.ext.compileSdkVersion.
  */
-extra["compileSdkVersion"] = 37
+extra["compileSdkVersion"] = 36
 allprojects {
     repositories {
         google()

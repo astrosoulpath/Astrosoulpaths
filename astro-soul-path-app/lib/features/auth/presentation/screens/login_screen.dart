@@ -1,3 +1,4 @@
+import '../../../customer/presentation/screens/delete_account_screen.dart';
 import '../widgets/celestial_login_layout.dart';
 import '../../../astrologer/presentation/screens/astrologer_application_screen.dart';
 import 'package:flutter/material.dart';
@@ -1530,6 +1531,9 @@ class _LoginScreenState extends State<LoginScreen> {
     onGoogle: _continueWithGoogle,
     onEmail: _continueWithEmailPassword,
     onBack: Navigator.of(context).pop,
+    onPrivacy: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const DeleteAccountScreen()),
+    ),
   );
 }
 

@@ -368,6 +368,67 @@ class ProfileApi {
     return profiles.first;
   }
 
+  Future<Map<String, dynamic>> deletionRequestAvailability() async {
+    final response = await _client
+        .get(
+          Uri.parse(
+            '${ApiConfig.baseUrl}/user/account/deletion-requests/availability',
+          ),
+        )
+        .timeout(ApiConfig.requestTimeout);
+    if (response.statusCode != 200) {
+      throw const ProfileApiException('Deletion availability unavailable.');
+    }
+    return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+  }
+
+  Future<Map<String, dynamic>> requestAccountDeletion({
+    required String firebaseIdToken,
+    required String confirmation,
+  }) async {
+    final owner = (await _sessionStore.read())?.user['id']?.toString();
+    final response = await _client
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}/privacy/account'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'operation': 'REQUEST',
+            'firebaseIdToken': firebaseIdToken,
+            'confirmation': confirmation,
+            'expectedAccount': owner,
+          }),
+        )
+        .timeout(ApiConfig.requestTimeout);
+    if (response.statusCode != 200) {
+      throw const ProfileApiException(
+        'Deletion request not confirmed. Verify status before retrying.',
+      );
+    }
+    final result = jsonDecode(response.body);
+    if (result is! Map<String, dynamic> || result['success'] != true) {
+      throw const ProfileApiException('Unverified deletion response.');
+    }
+    return result;
+  }
+
+  Future<Map<String, dynamic>> deletionStatus(String proof) async {
+    final response = await _client
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}/privacy/account'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'operation': 'TRACK', 'trackingProof': proof}),
+        )
+        .timeout(ApiConfig.requestTimeout);
+    if (response.statusCode != 200) {
+      throw const ProfileApiException('Deletion status unavailable.');
+    }
+    final result = jsonDecode(response.body);
+    if (result is! Map<String, dynamic> || result['success'] != true) {
+      throw const ProfileApiException('Deletion status unavailable.');
+    }
+    return result;
+  }
+
   Future<void> deleteAccount() async {
     await _request(
       method: 'DELETE',

@@ -1,3 +1,4 @@
+import '../../../core/payments/play_purchase_policy.dart';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -97,6 +98,7 @@ class SubscriptionApi {
   }
 
   Future<Map<String, dynamic>> createSubscriptionOrder(String planName) async {
+    PlayPurchasePolicy.assertExternalPurchaseAllowed();
     final session = await _ownedSession();
     final accessToken = session.accessToken.trim();
 

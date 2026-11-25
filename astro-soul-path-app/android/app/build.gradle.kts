@@ -1,16 +1,4 @@
-﻿import java.io.FileInputStream
 import java.util.Properties
-
-val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-}
-if (!keystorePropertiesFile.exists() && gradle.startParameter.taskNames.any {
-        it.contains("release", ignoreCase = true)
-    }) {
-    throw GradleException("Release signing requires private android/key.properties; never commit signing credentials.")
-}
 
 plugins {
     id("com.android.application")
@@ -18,9 +6,13 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+apply(from = rootProject.file("release-signing-guard.gradle.kts"))
+val keystoreProperties = extra["aspReleaseSigningProperties"] as Properties
+val releaseSigningReady = extra["aspReleaseSigningReady"] as Boolean
+
 android {
     namespace = "com.astrosoulpath.astro_soul_path"
-    compileSdk = 37
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -37,14 +29,13 @@ android {
         versionName = flutter.versionName
     }
 
-    
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
+        if (releaseSigningReady) {
             create("release") {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
             }
         }
     }

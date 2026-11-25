@@ -1,3 +1,4 @@
+import '../../../customer/presentation/screens/delete_account_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -622,6 +623,17 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen> {
                   : const Icon(Icons.save_outlined),
               label: Text(_saving ? 'Saving...' : 'Save Professional Profile'),
             ),
+          ),
+          TextButton.icon(
+            onPressed: _saving
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DeleteAccountScreen(),
+                    ),
+                  ),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Delete Account'),
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import { ComplianceModule } from './module/compliance/compliance.module';
 import { FollowModule } from './module/follow/follow.module';
 import { AiReceptionistModule } from './module/ai-receptionist/ai-receptionist.module';
 import { Module } from '@nestjs/common';
@@ -75,6 +76,7 @@ import { ArticlesModule } from './module/articles/articles.module';
 
     AuthModule,
     UserModule,
+    ComplianceModule,
     ProfileModule,
     AstrologerModule,
     AstrologyQuestionsModule,

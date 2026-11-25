@@ -1,4 +1,5 @@
-﻿import { BadRequestException, Injectable } from '@nestjs/common';
+import { revokeLegacySessions } from '../../module/compliance/legacy-session';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   createClient,
@@ -272,19 +273,9 @@ export class SupabaseService {
     return this.adminClient ?? this.client;
   }
 
-  async revokeAccountSessions(authUserId: string): Promise<void> {
-    if (!this.adminClient) {
-      throw new Error('Supabase admin credentials are unavailable');
-    }
-
-    const { error } = await this.adminClient.auth.admin.signOut(
-      authUserId,
-      'global',
-    );
-
-    if (error) {
-      throw new Error(`Supabase session revocation failed: ${error.message}`);
-    }
+  async revokeAccountSessions(authUserId: string, userAccessJwt?: string): Promise<void> {
+    if (!this.adminClient) throw new Error('Supabase admin credentials are unavailable');
+    await revokeLegacySessions(this.adminClient, authUserId, userAccessJwt);
   }
   hasAdminClient(): boolean {
     return this.adminClient !== null;

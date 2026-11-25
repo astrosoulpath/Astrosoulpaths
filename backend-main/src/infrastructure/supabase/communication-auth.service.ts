@@ -1,3 +1,4 @@
+import { registerErasureNamespace } from '../../module/compliance/erasure-adapters';
 import type { Socket } from 'socket.io';
 import { protectCommunicationSocket } from './communication-socket-lease';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
@@ -23,6 +24,7 @@ export class CommunicationAuthService {
       (typeof authorization === 'string' ? authorization.replace(/^Bearer\s+/i, '') : '');
     const payload = initial ?? await this.verify(token);
     if (!socket.connected) throw new UnauthorizedException('Communication authentication required');
+    registerErasureNamespace(socket.nsp);
     protectCommunicationSocket(socket, payload, () => this.verify(token));
   }
 

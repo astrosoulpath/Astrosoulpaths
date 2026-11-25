@@ -11,10 +11,12 @@ class CelestialLoginLayout extends StatelessWidget {
     required this.onGoogle,
     required this.onEmail,
     required this.onBack,
+    this.onPrivacy,
   });
   final AuthPortal portal;
   final bool busy;
   final VoidCallback onGoogle, onEmail, onBack;
+  final VoidCallback? onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -307,6 +309,13 @@ class CelestialLoginLayout extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+                                if (onPrivacy != null)
+                                  TextButton(
+                                    onPressed: busy ? null : onPrivacy,
+                                    child: const Text(
+                                      'Account deletion and request status',
+                                    ),
+                                  ),
                                 const SizedBox(height: 22),
                                 Wrap(
                                   alignment: WrapAlignment.center,

@@ -1,3 +1,4 @@
+import '../../../core/payments/play_purchase_policy.dart';
 import '../../../core/network/customer_session_client.dart';
 import 'dart:convert';
 
@@ -192,6 +193,7 @@ class WalletApi {
   }
 
   Future<Map<String, dynamic>> createRechargeOrder(double amount) async {
+    PlayPurchasePolicy.assertExternalPurchaseAllowed();
     final session = await _sessionStore.read();
     final accessToken = session?.accessToken.trim() ?? '';
 
@@ -319,6 +321,7 @@ class WalletApi {
   }
 
   Future<Map<String, dynamic>> createRechargePackOrder(String packId) async {
+    PlayPurchasePolicy.assertExternalPurchaseAllowed();
     final normalizedPackId = packId.trim();
 
     if (normalizedPackId.isEmpty) {
