@@ -7,6 +7,7 @@ import { forwardRef, Module } from '@nestjs/common';
 import { PrismaModule } from '../../infrastructure/prisma/prisma.module';
 import { AstroModule } from '../astro/astro.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { ConsultationKundliV1Module } from './consultation-kundli-v1.module';
 import { KundliSubscriptionGuard } from './guards/kundli-subscription.guard';
 
 import { KundliAiService } from './kundli-ai.service';
@@ -20,7 +21,7 @@ import { LocalVedicKundliProvider } from './providers/local-vedic-kundli.provide
 import { AstrologerKundliReportAttachmentService } from './astrologer-kundli-report-attachment.service';
 import { AstrologerKundliReportAttachmentController } from './astrologer-kundli-report-attachment.controller';
 @Module({
-  imports: [PrismaModule, forwardRef(() => AstroModule), NotificationsModule],
+  imports: [PrismaModule, forwardRef(() => AstroModule), NotificationsModule, ConsultationKundliV1Module.registerIfApproved()],
 
   controllers: [
     AstrologerKundliReportPdfController,

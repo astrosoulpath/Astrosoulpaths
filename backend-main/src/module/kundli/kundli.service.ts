@@ -11,7 +11,7 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 import { AstroParams } from '../../common/types/astro-params.type';
 import { resolveIanaBirthTime } from '../../common/utils/iana-birth-time.util';
-import { generateKundliHash } from '../../common/utlis/hash.util';
+import { generateHash, generateKundliHash } from '../../common/utlis/hash.util';
 
 import { KundliAiService } from './kundli-ai.service';
 import { KundliRepository } from './kundli.repository';
@@ -31,9 +31,21 @@ export class KundliService {
   ) {}
 
   async findByParams(params: AstroParams) {
-    const hash = generateKundliHash(params);
+    const hash = this.languageCacheHash(params);
 
     return this.repo.findByHash(hash);
+  }
+
+  private languageCacheHash(params: AstroParams) {
+    // Kundli.data is one-to-one. Never insert a second language into an
+    // existing Kundli, overwrite its report, or change historical saved IDs.
+    return generateHash(
+      {
+        birthHash: generateKundliHash(params),
+        lang: params.lang?.trim().toLowerCase() || 'en',
+      },
+      'kundli-local-language-v1',
+    );
   }
 
   private mapToKundliData(params: AstroParams, hash: string) {
@@ -328,21 +340,35 @@ export class KundliService {
   }
 
   async getOrCreateKundli(params: AstroParams) {
-    const hash = generateKundliHash(params);
+    const hash = this.languageCacheHash(params);
 
     let kundli = await this.repo.findByHash(hash);
 
     if (!kundli) {
       this.logger.log(`kundli.create hash=${hash}`);
 
-      kundli = await this.repo.createKundli(this.mapToKundliData(params, hash));
+      try {
+        kundli = await this.repo.createKundli(this.mapToKundliData(params, hash));
+      } catch (error: unknown) {
+        // A simultaneous same-input request may have won the unique-hash race.
+        // Recover only when that exact cache row can now be confirmed.
+        if (
+          !error ||
+          typeof error !== 'object' ||
+          !('code' in error) ||
+          error.code !== 'P2002'
+        )
+          throw error;
+        kundli = await this.repo.findByHash(hash);
+        if (!kundli) throw error;
+      }
     }
 
     return kundli;
   }
 
   async findKundliData(params: AstroParams, lang: string) {
-    const kundli = await this.getOrCreateKundli(params);
+    const kundli = await this.getOrCreateKundli({ ...params, lang });
 
     if (!kundli?.id) {
       this.logger.error('Kundli not found during cache lookup');
@@ -354,7 +380,7 @@ export class KundliService {
   }
 
   async saveKundliData(params: AstroParams, data: any, lang: string) {
-    const kundli = await this.getOrCreateKundli(params);
+    const kundli = await this.getOrCreateKundli({ ...params, lang });
 
     if (!kundli?.id) {
       this.logger.error('Kundli ID missing during save');
@@ -566,7 +592,7 @@ export class KundliService {
       forceRefresh?: boolean;
     },
   ) {
-    const kundli = await this.getOrCreateKundli(params);
+    const kundli = await this.getOrCreateKundli({ ...params, lang });
 
     const cached = await this.repo.findKundliData(kundli.id, lang);
 

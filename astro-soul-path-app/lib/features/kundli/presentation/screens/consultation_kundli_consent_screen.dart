@@ -25,6 +25,8 @@ class _ConsentState extends State<ConsultationKundliConsentScreen>
   String _error = '';
   String? _requestKey;
   String? _grantId;
+  String _language = 'en';
+  String? _requestLanguage;
   bool _accepted = false;
   bool _busy = false;
   @override
@@ -75,10 +77,12 @@ class _ConsentState extends State<ConsultationKundliConsentScreen>
       setState(() {
         if (state.containsKey('consentId') && _grantId != state['consentId']) {
           _requestKey = null;
+          _requestLanguage = null;
           _grantId = state['consentId'] as String?;
         }
         if (state['state'] == 'REVOKED') {
           _requestKey = null;
+          _requestLanguage = null;
           _grantId = null;
         }
         _state = state;
@@ -105,13 +109,20 @@ class _ConsentState extends State<ConsultationKundliConsentScreen>
 
   Future<void> _generate() async {
     _requestKey ??= ConsultationKundliApi.newRequestKey();
+    _requestLanguage ??= _language;
     String? saved;
     await _run(() async {
-      final result = await _api.generate(widget.consultationId, _requestKey!);
+      final result = await _api.generate(
+        widget.consultationId,
+        _requestKey!,
+        language: _requestLanguage!,
+      );
       saved = result['savedRecordId'] as String?;
       return _api.status(widget.consultationId);
     });
     if (mounted && saved != null && _error.isEmpty) {
+      _requestKey = null;
+      _requestLanguage = null;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) =>
@@ -210,6 +221,18 @@ class _ConsentState extends State<ConsultationKundliConsentScreen>
                       return _api.status(widget.consultationId);
                     }),
               child: const Text('Revoke permission'),
+            ),
+          if (_state?['canGenerate'] == true)
+            DropdownButtonFormField<String>(
+              initialValue: _language,
+              decoration: const InputDecoration(labelText: 'Report language'),
+              items: const [
+                DropdownMenuItem(value: 'en', child: Text('English')),
+                DropdownMenuItem(value: 'hi', child: Text('Hindi')),
+              ],
+              onChanged: _busy || _requestKey != null
+                  ? null
+                  : (value) => setState(() => _language = value ?? 'en'),
             ),
           if (_state?['canGenerate'] == true)
             FilledButton(

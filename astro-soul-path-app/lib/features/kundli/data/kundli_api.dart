@@ -805,6 +805,9 @@ class KundliApi {
     }
   }
 
+  @Deprecated(
+    "Use ConsultationKundliApi.generate with assigned consultation and consent",
+  )
   Future<KundliGenerationResult> generateProfessionalKundli({
     required String name,
     required String gender,
@@ -816,175 +819,9 @@ class KundliApi {
     required double timezone,
     String language = 'en',
   }) async {
-    final session = await _sessionStore.read();
-    final accessToken = session?.accessToken.trim() ?? '';
-
-    if (accessToken.isEmpty) {
-      throw const KundliApiException(
-        'Please login to continue.',
-        loginRequired: true,
-      );
-    }
-
-    final normalizedName = name.trim();
-    final normalizedGender = gender.trim().toUpperCase();
-    final normalizedBirthPlace = birthPlace.trim();
-    final normalizedDob = dob.trim();
-    final normalizedTob = tob.trim();
-    final normalizedLanguage = language.trim().toLowerCase();
-
-    if (normalizedName.isEmpty) {
-      throw const KundliApiException('Client name is required.');
-    }
-
-    if (!const ['MALE', 'FEMALE', 'OTHER'].contains(normalizedGender)) {
-      throw const KundliApiException('Please select a valid gender.');
-    }
-
-    if (normalizedBirthPlace.isEmpty) {
-      throw const KundliApiException('Please select a valid birth place.');
-    }
-
-    final dobPattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
-    final tobPattern = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$');
-
-    if (!dobPattern.hasMatch(normalizedDob)) {
-      throw const KundliApiException(
-        'Date of birth must use YYYY-MM-DD format.',
-      );
-    }
-
-    if (!tobPattern.hasMatch(normalizedTob)) {
-      throw const KundliApiException('Time of birth must use HH:mm format.');
-    }
-
-    if (latitude < -90 || latitude > 90) {
-      throw const KundliApiException('Invalid birth-place latitude.');
-    }
-
-    if (longitude < -180 || longitude > 180) {
-      throw const KundliApiException('Invalid birth-place longitude.');
-    }
-
-    if (timezone < -12 || timezone > 14) {
-      throw const KundliApiException('Invalid birth-place timezone.');
-    }
-
-    if (!const ['en', 'hi'].contains(normalizedLanguage)) {
-      throw const KundliApiException('Unsupported Kundli language.');
-    }
-
-    try {
-      final response = await _client
-          .post(
-            Uri.parse('${ApiConfig.baseUrl}/kundli/generate'),
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $accessToken',
-            },
-            body: jsonEncode({
-              'name': normalizedName,
-              'gender': normalizedGender,
-              'birthPlace': normalizedBirthPlace,
-              'dob': normalizedDob,
-              'tob': normalizedTob,
-              'lat': latitude,
-              'lon': longitude,
-              'timezone': timezone,
-              'lang': normalizedLanguage,
-            }),
-          )
-          .timeout(const Duration(seconds: 180));
-
-      final body = _decodeBody(response.body);
-
-      if (response.statusCode == 401) {
-        throw const KundliApiException(
-          'Your session has expired. Please login again.',
-          loginRequired: true,
-        );
-      }
-
-      if (response.statusCode == 402 || response.statusCode == 403) {
-        final code = body['code']?.toString().trim() ?? '';
-
-        throw KundliApiException(
-          _readMessage(
-            body,
-            fallback: code == 'KUNDLI_SUBSCRIPTION_REQUIRED'
-                ? 'An active Professional Kundli subscription is required.'
-                : 'Professional Kundli access is currently unavailable.',
-          ),
-          subscriptionRequired: code == 'KUNDLI_SUBSCRIPTION_REQUIRED',
-        );
-      }
-
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw KundliApiException(
-          _readMessage(body, fallback: 'Unable to generate client Kundli.'),
-        );
-      }
-
-      if (body['success'] != true) {
-        throw KundliApiException(
-          _readMessage(body, fallback: 'Unable to generate client Kundli.'),
-        );
-      }
-
-      final data = _asMap(body['data']);
-
-      if (data == null) {
-        throw const KundliApiException(
-          'The server returned an invalid Kundli response.',
-        );
-      }
-
-      final report = _asMap(data['report']);
-
-      if (report == null) {
-        throw const KundliApiException(
-          'The server returned an invalid Kundli report.',
-        );
-      }
-
-      final savedRecordId = data['savedRecordId']?.toString().trim() ?? '';
-
-      if (savedRecordId.isEmpty) {
-        throw const KundliApiException(
-          'Generated Kundli record ID is missing.',
-        );
-      }
-
-      final provider = report['provider']?.toString().trim() ?? '';
-
-      final status = report['status']?.toString().trim() ?? 'UNKNOWN';
-
-      final completeness = _asMap(report['completeness']);
-
-      final percentValue =
-          completeness?['corePercent'] ?? completeness?['core'] ?? 0;
-
-      final corePercent = percentValue is num
-          ? percentValue.round()
-          : int.tryParse(percentValue.toString()) ?? 0;
-
-      return KundliGenerationResult(
-        savedRecordId: savedRecordId,
-        report: KundliReport(
-          raw: report,
-          provider: provider,
-          status: status,
-          coreCompletenessPercent: corePercent,
-        ),
-      );
-    } on KundliApiException {
-      rethrow;
-    } catch (_) {
-      throw const KundliApiException(
-        'Unable to connect to the Professional Kundli service. Please try again.',
-      );
-    }
+    throw const KundliApiException(
+      'Choose an assigned consultation and request customer consent before generating a professional Kundli.',
+    );
   }
 
   Future<Uint8List> downloadMyKundliPdf() async {
