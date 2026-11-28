@@ -154,6 +154,9 @@ export default function Navbar() {
     const contextCredential = sessionCandidate(pathname)?.token.startsWith("aspctx.");
     setOpen(null);
     setSession(null);
+    const pushLogoutSnapshot=sessionCandidate(pathname)?.snapshot;
+    try { const {stopWebPush}=await import('@/features/notifications/web-push'); await stopWebPush(pathname); } catch { setNotice('Push unbinding could not be confirmed. Revoke browser notification permission on a shared device.'); }
+    if(sessionCandidate(pathname)?.snapshot!==pushLogoutSnapshot){logoutLock.current=false;setLeaving(false);return;}
     clearPublicPortal(portal);
     const stillLoggingOut = beginPublicAuthAttempt();
     try {

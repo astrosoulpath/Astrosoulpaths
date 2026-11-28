@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'notification_device_api.dart';
+import 'apns_token_readiness.dart';
 import 'notification_session_fence.dart';
 import 'notification_display_fence.dart';
 import 'smart_notification_payload.dart';
@@ -103,7 +104,7 @@ class NotificationService with WidgetsBindingObserver {
     if (!_firebaseReady || _messaging == null) return;
     final session = await sessions.read();
     await _deviceOperations;
-    final token = await _messaging!.getToken();
+    final token = await _readyToken(_messaging!);
     Object? failure;
     try {
       if (session != null && token != null) {
@@ -227,7 +228,7 @@ class NotificationService with WidgetsBindingObserver {
       }
     });
 
-    final token = await messaging.getToken();
+    final token = await _readyToken(messaging);
 
     if (token != null && token.trim().isNotEmpty) {
       try {
@@ -266,6 +267,10 @@ class NotificationService with WidgetsBindingObserver {
     });
 
     _initialized = true;
+  }
+
+  Future<String?> _readyToken(FirebaseMessaging messaging) async {
+    return readyFcmToken(requiresApns: defaultTargetPlatform == TargetPlatform.iOS, readApns: messaging.getAPNSToken, readFcm: messaging.getToken);
   }
 
   Future<void> _requestPermission(FirebaseMessaging messaging) async {
@@ -470,7 +475,7 @@ class NotificationService with WidgetsBindingObserver {
         debugPrint('FCM LOGIN SYNC: requesting Firebase token');
       }
 
-      final token = await messaging.getToken();
+      final token = await _readyToken(messaging);
 
       if (kDebugMode) {
         debugPrint(
@@ -505,6 +510,6 @@ class NotificationService with WidgetsBindingObserver {
       return null;
     }
 
-    return _messaging?.getToken();
+    return _messaging == null ? null : _readyToken(_messaging!);
   }
 }

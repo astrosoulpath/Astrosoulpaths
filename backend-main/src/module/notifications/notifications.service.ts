@@ -121,6 +121,7 @@ export class NotificationsService {
         (params.deviceId != null && (typeof params.deviceId !== 'string' || params.deviceId.length > 256))) {
       throw new BadRequestException('Invalid notification device');
     }
+    if ((params.platform as string) === 'WEB' && process.env.WEB_PUSH_DEVICES_ENABLED !== 'true') throw new ServiceUnavailableException('Web push registration is disabled');
     const userId = await this.resolveInternalUserId(params.externalUserId);
 
     const fcmToken = params.fcmToken.trim();
@@ -161,6 +162,7 @@ export class NotificationsService {
       success: true,
       data: {
         id: device.id,
+        ...((params.platform as string) === 'WEB' ? {ownerId:userId,bindingId:device.id} : {}),
         platform: device.platform,
         isActive: device.isActive,
         lastSeenAt: device.lastSeenAt,

@@ -1,3 +1,4 @@
+import { webPushContent } from './web-push-content';
 ﻿import { Injectable, Logger } from '@nestjs/common';
 import { App, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
@@ -189,12 +190,7 @@ export class NotificationsPushService {
           await Promise.race([
             getMessaging(this.firebaseApp).send({
               token: device.fcmToken,
-              notification: {
-                title: payload.title,
-                body: payload.body,
-              },
-              // Caller data may never override the canonical recipient identity.
-              data: { ...(payload.data ?? {}), ownerId: userId },
+              ...webPushContent(current.platform as string, payload.title, payload.body, payload.data, userId, current.id),
               android: {
                 priority: 'high',
                 ...(payload.expiresAt

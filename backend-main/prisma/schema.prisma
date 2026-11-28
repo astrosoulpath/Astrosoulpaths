@@ -1153,6 +1153,7 @@ model PushDevice {
 enum DevicePlatform {
   ANDROID
   IOS
+  WEB
 }
 
 model ChatEncryptionDevice {
