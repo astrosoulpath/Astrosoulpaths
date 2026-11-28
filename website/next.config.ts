@@ -1,3 +1,4 @@
+import { PRIVATE_PREFIXES, PRIVATE_ROBOTS } from './src/lib/seo';
 import type { NextConfig } from "next";
 import path from "path";
 
@@ -43,6 +44,8 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      ...PRIVATE_PREFIXES.map(prefix => ({ source: `/${prefix}/:path*`, headers: [{ key: "X-Robots-Tag", value: PRIVATE_ROBOTS }] })),
+      { source: "/health", headers: [{ key: "X-Robots-Tag", value: PRIVATE_ROBOTS }] },
       {
         source: "/(.*)",
 

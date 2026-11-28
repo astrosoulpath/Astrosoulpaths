@@ -1,11 +1,8 @@
+import { publicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import InfoPage from "@/features/legal/InfoPage";
 
-export const metadata: Metadata = {
-  title: "Refund Policy | Astro Soul Path",
-  description:
-    "Read the Astro Soul Path refund policy for consultations, wallet recharges and payment transactions.",
-};
+export const metadata: Metadata = publicMetadata("/refund-policy", "Refund Policy", "Read the Astro Soul Path refund policy.");
 
 export default function RefundPolicyPage() {
   return (

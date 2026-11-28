@@ -1,15 +1,9 @@
+import { publicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 
 import ServiceDetailPage from "@/features/home/ServiceDetailPage";
 
-export const metadata: Metadata = {
-  title: "Professional Kundli Reports | Astro Soul Path",
-  description:
-    "Explore professional Vedic Kundli reports with birth charts, planetary positions and Dasha analysis through verified astrologers.",
-  alternates: {
-    canonical: "/services/kundli-reports",
-  },
-};
+export const metadata: Metadata = publicMetadata("/services/kundli-reports", "Kundli Reports", "Explore authorized Vedic Kundli reports and consultation guidance.");
 
 export default function KundliReportsPage() {
   return (

@@ -1,3 +1,6 @@
+import './common/observability/production-log-init';
+import { ProductionLogger } from './common/observability/production-logger';
+import { SafeHttpExceptionFilter } from './common/observability/safe-http-exception.filter';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -13,7 +16,11 @@ async function bootstrap() {
   runtimePrismaOptions();
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
+    ...(process.env.NODE_ENV === 'production'
+      ? { logger: new ProductionLogger() }
+      : {}),
   });
+  app.useGlobalFilters(new SafeHttpExceptionFilter());
   app.enableCors(createHttpCorsOptions());
   app.useGlobalPipes(
     new ValidationPipe({
@@ -38,4 +45,7 @@ async function bootstrap() {
 
   console.log(`Server running on port ${port}`);
 }
-void bootstrap();
+void bootstrap().catch(() => {
+  process.stderr.write('{"event":"bootstrap_failed"}\n');
+  process.exit(1);
+});

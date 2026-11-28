@@ -1,8 +1,9 @@
+import { publicMetadata } from "@/lib/seo";
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HoroscopeShell, ZodiacGrid } from '@/features/horoscope/HoroscopeExperience';
 import styles from '@/features/horoscope/horoscope.module.css';
-export const metadata: Metadata = {title: 'Vedic Horoscope', description: 'Explore free Moon-sign readings and your private personalized daily horoscope.', alternates: {canonical: '/horoscope'}};
+export const metadata: Metadata = publicMetadata("/horoscope", "Vedic Horoscope", "Explore free Moon-sign readings and available private personalized horoscope services.");
 export default function HoroscopeEntry() {
   return <HoroscopeShell title="A little cosmic perspective. A clearer day." description="Explore general Rashi guidance, or open a personalized daily reading grounded in your saved birth profile and the shared Vedic engine.">
     <div className={styles.grid}>

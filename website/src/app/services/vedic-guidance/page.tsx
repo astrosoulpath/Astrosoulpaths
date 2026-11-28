@@ -1,11 +1,8 @@
+import { publicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import ServiceDetailPage from "@/features/home/ServiceDetailPage";
 
-export const metadata: Metadata = {
-  title: "Personalized Vedic Guidance | Astro Soul Path",
-  description:
-    "Receive personalized Vedic astrology guidance based on your birth details, planetary positions and life goals.",
-};
+export const metadata: Metadata = publicMetadata("/services/vedic-guidance", "Vedic Guidance", "Explore Vedic astrology guidance and consultation services.");
 
 export default function VedicGuidancePage() {
   return (

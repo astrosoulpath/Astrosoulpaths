@@ -1,4 +1,4 @@
-﻿import {
+import {
   Injectable,
   InternalServerErrorException,
   ServiceUnavailableException,
@@ -12,6 +12,26 @@ export class HealthService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
   ) {}
+
+  private databaseProbe?: Promise<unknown>;
+  private redisProbe?: Promise<boolean>;
+
+  private async bounded<T>(probe: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        probe,
+        new Promise<T>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error('Dependency timeout')),
+            3000,
+          );
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
 
   async getHealthStatus() {
     const [database, redis] = await Promise.all([
@@ -33,7 +53,19 @@ export class HealthService {
 
   private async checkDatabase() {
     try {
-      await this.prisma.$queryRawUnsafe('SELECT 1');
+      if (!this.databaseProbe) {
+        const probe = this.prisma.$queryRawUnsafe('SELECT 1');
+        this.databaseProbe = Promise.resolve(probe);
+        void this.databaseProbe.then(
+          () => {
+            this.databaseProbe = undefined;
+          },
+          () => {
+            this.databaseProbe = undefined;
+          },
+        );
+      }
+      await this.bounded(this.databaseProbe);
       return 'up';
     } catch (error) {
       if (error instanceof Error) {
@@ -47,12 +79,18 @@ export class HealthService {
     const timeoutMs = 3000;
 
     try {
-      const isReady = await Promise.race([
-        this.redis.ping(),
-        new Promise<boolean>((resolve) => {
-          setTimeout(() => resolve(false), timeoutMs);
-        }),
-      ]);
+      if (!this.redisProbe) {
+        this.redisProbe = this.redis.ping();
+        void this.redisProbe.then(
+          () => {
+            this.redisProbe = undefined;
+          },
+          () => {
+            this.redisProbe = undefined;
+          },
+        );
+      }
+      const isReady = await this.bounded(this.redisProbe);
 
       if (!isReady) {
         throw new ServiceUnavailableException(

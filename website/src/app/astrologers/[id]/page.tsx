@@ -1,3 +1,4 @@
+import { indexingApproved } from "@/lib/seo";
 import type { Metadata } from "next";
 
 import { AstrologerProfile } from "@/features/astrologers/AstrologerProfile";
@@ -30,9 +31,11 @@ export async function generateMetadata({
       `${astrologer?.name ?? "Astrologer"} provides professional astrology consultation on Astro Soul Path.`;
 
     return {
-      title,
+      title: { absolute: title },
 
       description,
+      robots: { index: indexingApproved(), follow: true },
+      alternates: { canonical: `https://astrosoulpath.com/astrologers/${encodeURIComponent(id)}` },
 
       keywords: [
         "Astrologer",
@@ -46,6 +49,7 @@ export async function generateMetadata({
         title,
         description,
         type: "website",
+        url: `https://astrosoulpath.com/astrologers/${encodeURIComponent(id)}`,
         images: astrologer?.avatarUrl
           ? [
               {
@@ -63,6 +67,7 @@ export async function generateMetadata({
     };
   } catch {
     return {
+      robots: { index: false, follow: false },
       title:
         "Astrologer Profile | Astro Soul Path",
 

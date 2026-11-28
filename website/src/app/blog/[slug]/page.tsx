@@ -1,3 +1,4 @@
+import { indexingApproved } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "@/features/articles/ArticleCover";
@@ -44,6 +45,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       };
     return {
       title: article.seoTitle || article.title,
+      robots: { index: indexingApproved(), follow: true },
       description: article.seoDescription || article.excerpt || undefined,
       alternates: { canonical: "/blog/" + article.slug },
       authors: article.authorName ? [{ name: article.authorName }] : [],

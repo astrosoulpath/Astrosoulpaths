@@ -1,11 +1,8 @@
+import { publicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import InfoPage from "@/features/legal/InfoPage";
 
-export const metadata: Metadata = {
-  title: "Terms & Conditions | Astro Soul Path",
-  description:
-    "Read the terms and conditions governing the use of Astro Soul Path and its astrology consultation services.",
-};
+export const metadata: Metadata = publicMetadata("/terms", "Terms and Conditions", "Read the terms for using Astro Soul Path.");
 
 export default function TermsPage() {
   return (

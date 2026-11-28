@@ -1,7 +1,9 @@
+import { indexingApproved } from "@/lib/seo";
 import type { MetadataRoute } from "next";
 import { articleFeed } from "@/features/articles/article-api";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (!indexingApproved()) return [];
   const entries: MetadataRoute.Sitemap = [];
   // Bounded sitemap response, under the sitemap protocol's 50,000 URL limit.
   // Region-restricted records are intentionally excluded without a country.

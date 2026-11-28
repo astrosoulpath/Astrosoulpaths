@@ -1,11 +1,8 @@
+import { publicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import InfoPage from "@/features/legal/InfoPage";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | Astro Soul Path",
-  description:
-    "Read how Astro Soul Path collects, uses, stores and protects your personal information.",
-};
+export const metadata: Metadata = publicMetadata("/privacy-policy", "Privacy Policy", "Read the Astro Soul Path privacy policy.");
 
 export default function PrivacyPolicyPage() {
   return (

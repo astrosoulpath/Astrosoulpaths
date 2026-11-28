@@ -1,11 +1,8 @@
+import { publicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import ServiceDetailPage from "@/features/home/ServiceDetailPage";
 
-export const metadata: Metadata = {
-  title: "Multiple Language Astrology Consultations | Astro Soul Path",
-  description:
-    "Connect with verified astrologers in Hindi, English and multiple regional languages for a comfortable and personalized consultation experience.",
-};
+export const metadata: Metadata = publicMetadata("/services/multiple-languages", "Language Support", "Explore language support for astrology consultations.");
 
 export default function MultipleLanguagesPage() {
   return (
