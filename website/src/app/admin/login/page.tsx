@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminEntryBoundary } from "@/features/admin/auth/AdminEntryBoundary";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -28,7 +29,7 @@ import {
   logoutAdmin,
 } from "@/features/admin/auth/admin-session";
 
-export default function AdminLoginPage() {
+function AdminLoginContent() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
@@ -225,3 +226,5 @@ export default function AdminLoginPage() {
     </main>
   );
 }
+
+export default function AdminLoginPage(){return <AdminEntryBoundary><AdminLoginContent/></AdminEntryBoundary>;}

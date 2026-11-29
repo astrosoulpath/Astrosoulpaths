@@ -105,13 +105,13 @@ export function FreeHoroscope({initialSign = 'aries'}: {initialSign?: string}) {
       <SelectLanguage value={locale} onChange={value => {setLocale(value); setRequest(null);}}/>
       <button className={styles.button} disabled={resource.busy}>View free reading</button>
     </form>
-    <p className={styles.fine}>Choose your Vedic Moon sign, not necessarily your Western Sun sign. Daily, weekly, monthly and yearly readings come from the shared backend. No birth profile or subscription is required for these general readings.</p>
+    <p className={styles.fine}>Choose your Vedic Moon sign, not necessarily your Western Sun sign. Choose from the available daily, weekly, monthly and yearly readings. No birth profile or subscription is required for these general readings.</p>
     <LoadingError resource={resource}/>
     {!request && <p className={styles.notice}>Choose a Rashi and period, then request your reading.</p>}
     {data && <section lang={text(data.language) || locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} aria-label="General Horoscope result">
       <p className={styles.fine}>{text(object(data.moonSign).name)} · {text(data.date) || `${text(data.startDate)} – ${text(data.endDate)}`}</p>
       <div className={styles.grid}><TextCard title="Your reading" value={interpretation.summary}/><TextCard title="Advice" value={interpretation.advice}/></div>
-      {typeof scale === 'number' && scale > 0 && <div className={styles.grid} aria-label="Backend transit indices">{[['loveMatters', 'Love'], ['occupation', 'Career'], ['wealth', 'Finance'], ['health', 'Health']].map(([key, label]) => typeof ratings[key] === 'number' && Number.isFinite(ratings[key]) && Number(ratings[key]) >= 0 && Number(ratings[key]) <= scale ? <TextCard key={key} title={label} value={`${ratings[key]} / ${scale} · Engine interpretation index, not a probability or guaranteed outcome.`}/> : null)}</div>}
+      {typeof scale === 'number' && scale > 0 && <div className={styles.grid} aria-label="Vedic transit indices">{[['loveMatters', 'Love'], ['occupation', 'Career'], ['wealth', 'Finance'], ['health', 'Health']].map(([key, label]) => typeof ratings[key] === 'number' && Number.isFinite(ratings[key]) && Number(ratings[key]) >= 0 && Number(ratings[key]) <= scale ? <TextCard key={key} title={label} value={`${ratings[key]} / ${scale} · Engine interpretation index, not a probability or guaranteed outcome.`}/> : null)}</div>}
       {!text(interpretation.summary) && <p role="status">No interpretation was returned. No prediction has been substituted.</p>}
       {evidence.length > 0 && <details className={styles.card}><summary>Planetary context from the calculation engine</summary><ul>{evidence.map((entry, index) => {const planet = object(entry); return <li key={index}>{text(planet.name)} · {text(planet.sign)} · {text(planet.nakshatra)}{planet.retrograde === true ? ' · Retrograde' : ''}</li>;})}</ul></details>}
       <p className={styles.fine}>Separate Love, Career, Finance, Health and lucky details appear only when supplied by the supported response; none are inferred from ratings.</p>
@@ -129,16 +129,16 @@ export function PersonalizedHoroscope() {
   const generation = object(data.generation), vedic = object(data.vedic);
   const lifeAreas = Array.isArray(data.lifeAreas) ? data.lifeAreas : [];
   return <>
-    <div className={styles.notice}>Requires a server-verified active Daily Horoscope subscription and a complete saved birth profile. No birth details are copied into URLs or browser storage. <Link href="/horoscope/subscription">Check access</Link> · <Link href="/kundli">Review birth profile</Link></div>
+    <div className={styles.notice}>Requires an active Daily Horoscope subscription and a complete saved birth profile. No birth details are copied into URLs or browser storage. <Link href="/horoscope/subscription">Check access</Link> · <Link href="/kundli">Review birth profile</Link></div>
     <form className={styles.controls} onSubmit={event => {event.preventDefault(); setRequest({path: `/dailyinsight?${new URLSearchParams({day, language: locale})}`, owner: sessionFingerprint()}); resource.reload();}}>
       <label>Personalized day<select value={day} onChange={event => {setDay(event.target.value); setRequest(null);}}>{['yesterday', 'today', 'tomorrow'].map(value => <option key={value}>{value}</option>)}</select></label>
       <SelectLanguage value={locale} onChange={value => {setLocale(value); setRequest(null);}}/>
       <button className={styles.button} disabled={resource.busy}>Load my personalized reading</button>
     </form>
     <LoadingError resource={resource}/>
-    {!requestPath && <p className={styles.fine}>Request a reading when ready. Generation may take a moment. Weekly, monthly and yearly personalized readings are not offered by this API.</p>}
+    {!requestPath && <p className={styles.fine}>Request a reading when ready. Generation may take a moment. Personalized access currently covers daily readings, not weekly, monthly or yearly readings.</p>}
     {resource.data && <section lang={text(object(generation.language).code) || locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} aria-label="Your private reading">
-      <p className={styles.fine}>Server entitlement: {text(object(resource.data.entitlement).status) || 'Not provided'} · Birth context: {Object.keys(vedic).length ? 'Engine context supplied' : 'Not provided'} · {text(object(generation.locale).localDate)}</p>
+      <p className={styles.fine}>Access status: {text(object(resource.data.entitlement).status) || 'Not provided'} · Birth context: {Object.keys(vedic).length ? 'Engine context supplied' : 'Not provided'} · {text(object(generation.locale).localDate)}</p>
       <div className={styles.grid}>
         <TextCard title="Your daily reading" value={ai.shortReading}/><TextCard title="Advice" value={highlights.dailyAdvice || ai.dailyAdvice}/><TextCard title="Mood" value={highlights.mood || ai.mood}/><TextCard title="Focus" value={highlights.focus || ai.focusArea}/>
         {lifeAreas.map((area, index) => {const entry = object(area); return <TextCard key={index} title={text(entry.title) || 'Life area'} value={entry.description}/>;})}
@@ -146,7 +146,7 @@ export function PersonalizedHoroscope() {
         <TextCard title="Favorable activities" value={strings(guidance.favorableActivities).join('\n')}/><TextCard title="Activities to approach carefully" value={strings(guidance.avoidActivities).join('\n')}/>
       </div>
       {Array.isArray(object(vedic.transit).planets) && <details className={styles.card}><summary>Planetary influences returned by the Vedic engine</summary><ul>{(object(vedic.transit).planets as unknown[]).map((value, index) => {const planet = object(value); return <li key={index}>{text(planet.name)} · {text(planet.sign)} · {text(planet.nakshatra)}{planet.retrograde === true ? ' · Retrograde' : ''}</li>;})}</ul></details>}
-      <p className={styles.fine}>Only returned fields are displayed. Interpretations do not alter the shared Kundli calculation data.</p>
+      <p className={styles.fine}>Your reading uses your birth profile and the available Vedic chart context.</p>
     </section>}
   </>;
 }
@@ -189,23 +189,23 @@ export function HoroscopeSubscription() {
     <div className={styles.grid}>
       <section id="daily-horoscope-plan" className={styles.card}><h2>Personalized Daily Horoscope</h2><LoadingError resource={plans}/>
         {Object.keys(plan).length ? <><p>{planLabel(plan)}</p><p>{text(plan.description)}</p><p>Manual renewal. Automatic recurring billing is not offered as enabled.</p>{isDaily && record.subscriptionStatus === 'ACTIVE' ? <Link className={styles.button} href="/horoscope/personalized">Open your reading — no new payment needed</Link> : <HoroscopeCheckout plan={plan} onVerified={() => {current.reload(); preferences.reload();}}/>}</> : !plans.busy && <p>No active authoritative plan is available. Checkout is not offered here.</p>}
-        <p className={styles.fine}>The approved product is USD $1 / 30 days. The server supplies the actual offer and controls checkout availability. Access is granted only after backend payment verification, never by a browser success callback.</p>
+        <p className={styles.fine}>The approved product is USD $1 / 30 days. Review the current offer before purchasing. Access begins only after payment is confirmed.</p>
       </section>
       <section className={styles.card}><h2>Subscription status</h2><LoadingError resource={current}/>
-        {current.data && (isDaily ? <><p>Status: {text(record.subscriptionStatus)}</p><p>Expires: {displayDate(record.endDate)}</p><p>Period-end cancellation: {billing.cancelAtPeriodEnd === true ? 'Requested' : 'Not requested'}</p><p>Renewal: {text(billing.renewalMode) || 'Not provided'}</p><p>Payment reference recorded: {record.razorpayPaymentId ? 'Yes' : 'Not recorded'}</p></> : <p>No Daily Horoscope subscription is returned as the latest subscription. Personalized access is always checked separately by the backend.</p>)}
+        {current.data && (isDaily ? <><p>Status: {text(record.subscriptionStatus)}</p><p>Expires: {displayDate(record.endDate)}</p><p>Period-end cancellation: {billing.cancelAtPeriodEnd === true ? 'Requested' : 'Not requested'}</p><p>Renewal: {text(billing.renewalMode) || 'Not provided'}</p><p>Payment reference recorded: {record.razorpayPaymentId ? 'Yes' : 'Not recorded'}</p></> : <p>No Daily Horoscope subscription is returned as the latest subscription. Personalized access requires its own active subscription.</p>)}
         <div className={styles.controls}><button className={styles.button} disabled={current.busy} onClick={current.reload}>Refresh status</button><a className={styles.button} href="#daily-horoscope-plan">View plan / renewal options</a></div>
         {isDaily && billing.periodEndCancellationSupported === true && <button className={styles.button} disabled={saving || billing.cancelAtPeriodEnd === true} onClick={() => void cancelAtPeriodEnd()}>{billing.cancelAtPeriodEnd === true ? 'Period-end cancellation requested' : 'Request period-end cancellation'}</button>}
-        <p className={styles.fine}>Pending, failed and expired states never unlock a reading. Full payment history/refund tracking is unavailable through the current customer subscription API; no history is fabricated.</p>
+        <p className={styles.fine}>Pending, failed and expired states never unlock a reading. Complete payment and refund history is not available on this page. Contact support if you need help with a transaction.</p>
       </section>
     </div>
     <section className={styles.card}><h2>Daily reminder consent</h2><LoadingError resource={preferences}/>
       {preferences.data && <><p>Preference: {preference.enabled === true ? 'Opted in' : 'Off'} · Entitlement: {text(preference.subscriptionStatus)} · Delivery: {preference.deliveryReady === true ? 'Server configured; receipt unverified' : 'Not ready'}</p>
-        {!ready && <p className={styles.notice}>The server has not activated reminder preferences. An existing subscriber does not need to pay again to resolve server rollout.</p>}
+        {!ready && <p className={styles.notice}>Daily reminder preferences are not available yet. Existing subscribers do not need to purchase again to resolve this availability issue.</p>}
         {ready && preference.eligible !== true && <p>An active subscription is required to opt in. Existing consent can always be turned off while the preference service is available.</p>}
         <button className={styles.button} disabled={saving || !ready || (preference.enabled !== true && preference.eligible !== true)} onClick={() => void savePreference(preference.enabled !== true)}>{preference.enabled === true ? 'Turn reminders off' : 'I consent to daily reminders'}</button>
       </>}
       {message && <p role="status">{message}</p>}
-      <p className={styles.fine}>Saving consent does not enable server rollout gates or register a browser push device. Existing Flutter FCM, language, quiet-hours and scheduling policy remain unchanged.</p>
+      <p className={styles.fine}>Saving your preference does not turn on notification delivery. Reminders also depend on device permission and service availability; language and quiet-hour settings still apply.</p>
     </section>
     <section className={styles.card} style={{marginTop: '1rem'}}><h2>Reading history</h2><button className={styles.button} disabled={history.busy} onClick={() => {setHistoryPath('/dailyinsight/history?limit=30'); history.reload();}}>Load my reading dates</button><LoadingError resource={history}/>
       {history.data && (rows.length ? <ul>{rows.map((row, index) => {const item = object(row); return <li key={index}>{text(item.date) || text(item.targetDate) || 'Recorded reading'}{text(item.language) ? ` · ${text(item.language)}` : ''}</li>;})}</ul> : <p>No saved reading history returned.</p>)}
@@ -218,5 +218,5 @@ function displayDate(value: unknown) { const date = new Date(text(value)); retur
 export function HoroscopePlanPrice() {
   const resource = useHoroscopeResource('/subscription/plans');
   const plan = object((Array.isArray(resource.data?.data) ? resource.data.data : []).find(item => isDailyOffer(object(item))));
-  return <span>{resource.busy ? 'Loading plan…' : Object.keys(plan).length ? planLabel(plan) : 'Check current plan'}{resource.error && <span className="block text-sm">Pricing unavailable</span>}</span>;
+  return <span>{resource.busy ? 'Loading plan…' : Object.keys(plan).length ? planLabel(plan) : 'Check current plan'}{resource.error && <span className="block text-sm">This plan is temporarily unavailable. Please check again later.</span>}</span>;
 }

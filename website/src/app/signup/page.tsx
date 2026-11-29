@@ -1,5 +1,6 @@
-import { SignupForm } from "@/features/auth/SignupForm";
+import { PublicAuthBoundary } from "@/features/auth/PublicAuthBoundary";
+import { AstrologerEmailSignup } from "@/features/auth/AstrologerEmailSignup";
 
 export default function SignupPage() {
-  return <SignupForm />;
+  return <PublicAuthBoundary portal="customer"><AstrologerEmailSignup portal="customer" /></PublicAuthBoundary>;
 }

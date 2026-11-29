@@ -1,15 +1,16 @@
 'use client';
 import Link from 'next/link';
+import { loadDashboardDisplay, dashboardMoney, type DashboardDisplay } from './dashboard-currency';
 import {withAbort} from '@/features/auth/request-lifecycle';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPublicAstrologers, type PublicAstrologer } from '@/services/astrologerService';
-import { customerSession, dashboardRequest, freeOffer, money, obj, owner, requestFreeChat, visiblePromotions, type Row } from './dashboard-api';
+import { customerSession, dashboardRequest, freeOffer, obj, owner, requestFreeChat, visiblePromotions, type Row } from './dashboard-api';
 import { PromotionArt } from './PromotionArt';
 import s from './dashboard.module.css';
 import typography from './dashboard-typography.module.css';
 const services = [['Kundli', 'Your owned reports', '/kundli', '◇'], ['Horoscope', 'Daily perspectives', '/horoscope', '☾'], ['Talk to Astrologer', 'Explore real profiles', '/astrologers', '✧'], ['Remedies', 'Supported guidance', '/remedies', '✦'], ['My Consultations', 'Chat and call history', '/consultations/history', '◷'], ['Soul Bazaar', 'Products and orders', '/marketplace/customer', '♧'], ['Subscriptions', 'Existing plans', '/subscriptions', '☆'], ['My Profile', 'Personal details', '/profile/complete', '○']];
-type Data = {
+type Data = { display?: DashboardDisplay | null;
     session: Row;
     wallet: Row;
     summary: Row;
@@ -53,7 +54,7 @@ export function CustomerDashboard() {
             setUncertain(unresolved);
             if (unresolved) setChatError('An earlier request has an unconfirmed outcome. Review My Consultations before another request; automatic retries are disabled.');
             const astro = results[3].status === 'fulfilled' ? results[3].value.data : [];
-            const nextData:Data={ session, wallet: obj(value(0).data), summary: obj(value(1).data), history: Array.isArray(value(2).data) ? value(2).data as Row[] : [], astrologers: Array.isArray(astro) ? astro.filter(a => a.isVerified === true && a.isOnline === true && a.isBusy !== true && a.userId && a.userId !== profile.id).slice(0, 5) : [], partial: results.some(r => r.status === 'rejected'),historyAvailable:results[2].status==='fulfilled'&&Array.isArray(value(2).data),astrologersAvailable:results[3].status==='fulfilled'&&Array.isArray(astro) };lastData.current=nextData;setData(nextData);
+            const nextData:Data={ session, wallet: obj(value(0).data), summary: obj(value(1).data), history: Array.isArray(value(2).data) ? value(2).data as Row[] : [], astrologers: Array.isArray(astro) ? astro.filter(a => a.isVerified === true && a.isOnline === true && a.isBusy !== true && a.userId && a.userId !== profile.id).slice(0, 5) : [], partial: results.some(r => r.status === 'rejected'),historyAvailable:results[2].status==='fulfilled'&&Array.isArray(value(2).data),astrologersAvailable:results[3].status==='fulfilled'&&Array.isArray(astro) };nextData.display=await loadDashboardDisplay([nextData.wallet.currency,nextData.summary.currency],path=>dashboardRequest(path,controller.signal));if(!mounted.current||version!==generation.current||controller.signal.aborted||owner().snapshot!==identity.snapshot)return;lastData.current=nextData;setData(nextData);
         }
         catch (e) {
             if (mounted.current && version === generation.current) {
@@ -103,13 +104,15 @@ export function CustomerDashboard() {
     } }
     function dismiss() { if (!data)
         return; sessionStorage.setItem('asp_dashboard_promo_dismissed_' + obj(data.session.user).id, 'true'); setHidden(true); }
-    const stats = [['Wallet balance', money(data?.wallet.availableBalance ?? data?.wallet.balance, data?.wallet.currency,profile.countryCode)], ['Active consultations', typeof data?.summary.active === 'number' ? String(data.summary.active) : 'Unavailable'], ['Completed consultations', typeof data?.summary.completed === 'number' ? String(data.summary.completed) : 'Unavailable'], ['Total consultation spend', money(data?.summary.recordedSpend, data?.summary.currency,profile.countryCode)]];
+    const walletDisplay=dashboardMoney(data?.wallet.availableBalance??data?.wallet.balance,data?.wallet.currency,profile.countryCode,data?.display),spendDisplay=dashboardMoney(data?.summary.recordedSpend,data?.summary.currency,profile.countryCode,data?.display);
+    const stats = [['Wallet balance', walletDisplay.primary], ['Active consultations', typeof data?.summary.active === 'number' ? String(data.summary.active) : 'Unavailable'], ['Completed consultations', typeof data?.summary.completed === 'number' ? String(data.summary.completed) : 'Unavailable'], ['Total consultation spend', spendDisplay.primary]];
     return <main className={s.page+' '+typography.type}><div className={s.container}>
  <div className={s.topline}><span>YOUR PERSONAL SPACE</span><Link href="/wallet" className={s.wallet}>Wallet · {loading ? 'Loading…' : stats[0][1]}</Link></div>
  <section className={s.hero}><div><p className={s.eyebrow}>A MOMENT FOR YOU</p><h1>{data ? `${name}, find your perspective.` : 'Your journey, thoughtfully guided.'}</h1><p>Explore your available readings, real astrologers and conversations. At your pace.</p><div className={s.links}><Link href="/astrologers">Explore astrologers ↗</Link><Link href="/kundli">My Kundli</Link></div></div><div className={s.heroArt}><PromotionArt kind="daily"/></div></section>
  {error && <div role="alert" className={s.notice}><p>{error}</p>{data&&<p>Last verified figures remain visible. Refresh before relying on them; no balance was changed.</p>}<button onClick={() => void load()} disabled={loading}>Retry</button><Link href="/login?redirectTo=%2Fdashboard">Customer Login</Link></div>}
  {data?.partial && <div className={s.notice} role="status">Some information is unavailable. Totals are never estimated. <button onClick={() => void load()}>Retry</button></div>}
- <section aria-label="Your account statistics" className={s.stats}>{stats.map(([label, value]) => <article key={label}><p>{label}</p><strong>{loading ? <span className={s.skeleton} aria-label="Loading"/> : value}</strong>{label === 'Total consultation spend' && <small>Recorded charges on completed/ended consultations{typeof data?.summary.currency==='string'?' · '+data.summary.currency:''}; not pending reservations.</small>}</article>)}</section>
+ {data&&<div className={s.notice} role="status">{data.display?'Preferred display currency: '+data.display.preference.currency+'. Original wallet and transaction currencies are preserved.':'Currency preference could not be loaded; original transaction currencies are shown.'} <Link href="/account/currency">Country and currency</Link></div>}
+ <section aria-label="Your account statistics" className={s.stats}>{stats.map(([label, value]) => <article key={label}><p>{label}</p><strong>{loading ? <span className={s.skeleton} aria-label="Loading"/> : value}</strong>{label==='Wallet balance'&&<small>{walletDisplay.note}</small>}{label==='Total consultation spend'&&<small>{spendDisplay.note}</small>}{label === 'Total consultation spend' && <small>Recorded charges on completed/ended consultations{typeof data?.summary.currency==='string'?' · '+data.summary.currency:''}; not pending reservations.</small>}</article>)}</section>
  <div className={s.columns}><div className={s.primary}>
  <section className={s.section}><div className={s.sectionHeading}><div><p className={s.eyebrow}>EXPLORE YOUR POSSIBILITIES</p><h2>Quick Access</h2></div><button disabled={loading || refreshing || starting} onClick={() => void load()} aria-label="Refresh dashboard">{refreshing?'Refreshing…':'↻ Refresh'}</button></div><div className={s.services}>{services.map(([title, detail, href, icon]) => <Link href={href} key={title}><span aria-hidden="true">{icon}</span><strong>{title}</strong><small>{detail}</small></Link>)}</div></section>
  {data && !hidden && <section className={s.promotion} aria-label="Personal discovery promotion"><button className={s.close} onClick={dismiss} aria-label="Dismiss promotions for this session">×</button><div className={s.promoArt}><PromotionArt kind={promotion.id}/><small>Celestial illustration</small></div><div><p className={s.eyebrow}>A LITTLE INSPIRATION</p><h2>{promotion.title}</h2><p>{promotion.id === 'free' ? `${offer.minutes} minute${offer.minutes === 1 ? '' : 's'} available according to your current entitlement. Final eligibility is checked again before requesting chat.` : promotion.detail}</p><Link href={promotion.href}>{promotion.id === 'free' ? 'Choose an available astrologer' : 'Explore'} ↗</Link><nav className={s.promoNav} aria-label="Promotion navigation"><button onClick={() => setIndex((index + promos.length - 1) % promos.length)} aria-label="Previous promotion">←</button><span>{index % promos.length + 1} / {promos.length}</span><button onClick={() => setIndex((index + 1) % promos.length)} aria-label="Next promotion">→</button></nav></div></section>}

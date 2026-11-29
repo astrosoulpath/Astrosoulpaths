@@ -1,3 +1,4 @@
+import { PublicAuthBoundary } from "@/features/auth/PublicAuthBoundary";
 import { safeCustomerRedirect } from "@/features/auth/public-auth";
 import { LoginForm } from "@/features/auth/LoginForm";
 
@@ -11,5 +12,5 @@ type LoginPageProps = {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { redirect, method } = await searchParams;
 
-  return <LoginForm redirectTo={safeCustomerRedirect(redirect)} initialMethod={method === "email" ? "email" : "phone"} />;
+  return <PublicAuthBoundary portal="customer"><LoginForm redirectTo={safeCustomerRedirect(redirect)} initialMethod={method === "email" ? "email" : "phone"} /></PublicAuthBoundary>;
 }

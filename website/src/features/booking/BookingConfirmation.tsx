@@ -1,5 +1,7 @@
 "use client";
 
+import { formatStoredMoney } from "@/lib/currency-display";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
@@ -28,11 +30,7 @@ type BookingConfirmationProps = {
 };
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number.isFinite(value) ? value : 0);
+  return formatStoredMoney(value.toFixed(2), "INR", "IN", "symbol");
 }
 
 function getErrorMessage(error: unknown) {

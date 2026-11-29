@@ -27,7 +27,7 @@ export async function generateMetadata({
       : "Astrologer Profile | Astro Soul Path";
 
     const description =
-      astrologer?.bio ||
+      (astrologer?.bio?.trim().toLowerCase() === "test astrologer" ? "" : astrologer?.bio) ||
       `${astrologer?.name ?? "Astrologer"} provides professional astrology consultation on Astro Soul Path.`;
 
     return {

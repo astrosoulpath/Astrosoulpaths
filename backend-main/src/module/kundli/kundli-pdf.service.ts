@@ -1,4 +1,5 @@
-﻿import { existsSync } from 'fs';
+import { writeProfessionalPdf } from './professional-pdf';
+import { existsSync } from 'fs';
 import { join } from 'path';
 
 import {
@@ -149,8 +150,12 @@ export class KundliPdfService {
         document.on('error', reject);
       });
 
-      this.writeReport(document, input);
-      this.writePageFooters(document);
+      if (input.lang === 'en' || input.lang === 'hi') {
+        writeProfessionalPdf(document, input);
+      } else {
+        this.writeReport(document, input);
+        this.writePageFooters(document);
+      }
 
       document.end();
 
@@ -1946,6 +1951,8 @@ export class KundliPdfService {
     ) {
       document.switchToPage(index);
 
+      const bottom = document.page.margins.bottom;
+      document.page.margins.bottom = 0;
       const y = document.page.height - 38;
 
       document
@@ -1964,9 +1971,11 @@ export class KundliPdfService {
           y,
           {
             align: 'center',
+            lineBreak: false,
             width: document.page.width - 96,
           },
         );
+      document.page.margins.bottom = bottom;
     }
   }
 

@@ -1,3 +1,4 @@
+import { requireKundliDataCoverage } from './kundli-data-inventory';
 import { Sql } from './database';
 import { SecretBox, tokenHash } from './secrets';
 import { DeletionStore, PersonalDataEraser, DataRule } from './deletion-store';
@@ -81,6 +82,7 @@ export function createErasureWorker(options: {
     store,
     {
       inventoryCheck: async () => {
+        requireKundliDataCoverage(options.rules, options.policy.approvedTables);
         for (const rule of options.rules.filter(
           (value) => value.action === 'RETAIN' && value.category !== 'config',
         )) {

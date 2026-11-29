@@ -38,6 +38,10 @@ model ConsultationBirthSharingAudit {
 }
 
 model User {
+  currencyPreference CurrencyPreference?
+
+  freeKundliEligibility CustomerFreeKundliEligibility?
+  freeKundli CustomerFreeKundli?
   subscriptionReminderPreferences SubscriptionReminderPreference[]
   moderationSubjects AdminModerationSubject[]
   moderationActions AdminModerationAudit[] @relation("ModerationActor")
@@ -3042,4 +3046,33 @@ model AdminModerationAudit {
   subject AdminModerationSubject @relation(fields: [kind, userId], references: [kind, userId], onDelete: Restrict)
   @@unique([kind, userId, version])
   @@index([kind, userId, createdAt])
+}
+
+// First successful logical report, shared by every linked canonical identity.
+model CustomerFreeKundli {
+  userId String @id
+  response Json
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CustomerFreeKundliCutover {
+  id Boolean @id @default(true)
+  cutoverAt DateTime @default(now())
+}
+
+model CustomerFreeKundliEligibility {
+  userId String @id
+  decision String
+  evidenceSha256 String
+  reviewedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CurrencyPreference {
+  userId String @id
+  currency String @db.VarChar(3)
+  countryCode String? @db.VarChar(2)
+  updatedAt DateTime @default(now()) @db.Timestamp(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
+import { Geist_Mono } from "next/font/google";
 
 import Footer from "@/components/layouts/Footer";
 import Navbar from "@/components/layouts/Navbar";
@@ -9,10 +10,24 @@ import { PublicChrome } from "@/components/layouts/PublicChrome";
 import "./globals.css";
 import { AppProviders } from "./providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const inter = localFont({
+  src: "../assets/fonts/inter-100-900.woff2",
+  weight: "100 900",
+  variable: "--font-inter",
   display: "swap",
+  fallback: ["Arial", "Nirmala UI", "Noto Sans"],
+});
+const editorial = localFont({
+  src: [
+    { path: "../assets/fonts/cormorant-400.woff2", weight: "400" },
+    { path: "../assets/fonts/cormorant-500.woff2", weight: "500" },
+    { path: "../assets/fonts/cormorant-600.woff2", weight: "600" },
+    { path: "../assets/fonts/cormorant-700.woff2", weight: "700" },
+  ],
+  variable: "--font-editorial",
+  display: "swap",
+  fallback: ["Georgia", "Nirmala UI", "Noto Serif"],
+  adjustFontFallback: "Times New Roman",
 });
 
 const geistMono = Geist_Mono({
@@ -134,15 +149,16 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${editorial.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col bg-white text-[#0B1026]">
+        <a className="asp-skip-link" href="#main-content">Skip to content</a>
         <AppProviders>
           <PublicChrome kind="promotion"><FreeChatWelcomeModal /></PublicChrome>
           <PublicChrome kind="navigation"><Navbar /></PublicChrome>
 
-          <main className="flex-1">{children}</main>
+          <div id="main-content" tabIndex={-1} className="flex-1">{children}</div>
 
           <PublicChrome kind="footer"><Footer /></PublicChrome>
         </AppProviders>

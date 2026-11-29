@@ -99,6 +99,7 @@ export async function publicAuthRequest(
       "/auth/email/signup",
       "/auth/email/login",
       "/auth/firebase/google",
+      "/auth/firebase/phone",
       "/auth/firebase/email",
     ].includes(path)
   )
@@ -128,7 +129,7 @@ export async function publicAuthRequest(
       response.status === 429
         ? "Too many attempts. Please wait before retrying."
         : code === "EMAIL_ALREADY_REGISTERED"
-          ? "This email already has an account. Sign in instead."
+          ? "Registration could not be confirmed. If this address already has an account, use its original sign-in method."
           : code === "EMAIL_NOT_VERIFIED"
             ? "Verify your email before signing in."
             : code === "FIREBASE_GOOGLE_LINK_REQUIRED" ||

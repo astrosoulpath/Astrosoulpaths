@@ -18,3 +18,5 @@
 .scene:hover .orbit,.scene:focus-within .orbit{animation-play-state:paused}@keyframes asp-orbit{to{transform:rotate(360deg)}}
 @media(max-width:600px){.scene{max-width:540px;margin:auto;aspect-ratio:1.1}.planet{width:calc(var(--size) * .8)}.annotation{font-size:.5rem}.sun{box-shadow:0 0 22px #ffc857ad,0 0 65px #f9a83c55}}
 @media(prefers-reduced-motion:reduce){.orbit{animation:none;transform:rotate(var(--angle))}}
+/* Keep the existing planet guide readable and touch-accessible. */
+.planetGuide summary{font-size:.875rem;min-height:44px;display:flex;align-items:center;justify-content:center;padding:.5rem .75rem}.planetGuide li{font-size:.875rem;line-height:1.6}

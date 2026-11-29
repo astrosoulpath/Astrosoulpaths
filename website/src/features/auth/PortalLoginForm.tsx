@@ -1,4 +1,5 @@
 "use client";
+import { FirebasePhoneSignIn } from "./FirebasePhoneSignIn";
 import { firebaseEmailPortalLogin } from "./firebase-email-login";
 import { websitePhoneAuthEnabled } from "./website-auth-policy";
 import Link from "next/link";
@@ -37,7 +38,7 @@ export function PortalLoginForm({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [emailProvider, setEmailProvider] = useState<"legacy" | "firebase">(
-    professional ? "firebase" : "legacy",
+    "firebase",
   );
   const lock = useRef(false),
     alive = useRef(true);
@@ -55,7 +56,7 @@ export function PortalLoginForm({
     setPassword("");
     const pending = localStorage.getItem("asp_post_login_redirect");
     const returnTo = safeCustomerRedirect(redirectTo);
-    const destination = destinationFor(
+    const destination = portal === "customer" && pending !== "/astrologer/register" ? "/dashboard" : destinationFor(
       result,
       portal,
       pending === "/astrologer/register" ? pending : returnTo,
@@ -196,7 +197,9 @@ export function PortalLoginForm({
           </button>
         }
       </div>
-      <form
+      {websitePhoneAuthEnabled && method === "phone" ? (
+        <FirebasePhoneSignIn portal={portal} onAuthenticated={enter} onBusyChange={value => { lock.current = value; setBusy(value); }} />
+      ) : (<form
         method="post"
         className={s.form}
         onSubmit={(e) => void submit(e)}
@@ -301,7 +304,7 @@ export function PortalLoginForm({
               ? "Continue with OTP ↗"
               : "Sign in securely ↗"}
         </button>
-      </form>
+      </form>)}
       <div className={s.divider}>or continue with</div>
       <button
         type="button"

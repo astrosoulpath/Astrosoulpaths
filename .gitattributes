@@ -1,2 +1,3 @@
 backend-main/prisma/migrations/** text eol=lf
 review/payments/fresh-production-prisma/** -text
+backend-main/prisma/migrations/202611290003_currency_preferences/migration.sql -text

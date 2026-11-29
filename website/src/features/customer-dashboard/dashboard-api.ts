@@ -14,7 +14,7 @@ export function freeOffer(session: Row): FreeOffer {
 export function owner() { const candidate = sessionCandidate('/dashboard'); if (!candidate || candidate.portal !== 'customer')
     throw Error('CUSTOMER_LOGIN_REQUIRED'); return candidate; }
 export async function dashboardRequest(path: string, signal: AbortSignal, body?: Row) {
-    if (!['/user/session?portal=customer', '/wallet', '/consultations/summary', '/consultations/history?page=1&limit=5', '/consultations/start'].includes(path) || (body !== undefined && path !== '/consultations/start'))
+    if (!/^\/currency\/display-rate\?base=[A-Z]{3}$/.test(path) && !['/currency/preferences', '/user/session?portal=customer', '/wallet', '/consultations/summary', '/consultations/history?page=1&limit=5', '/consultations/start'].includes(path) || (body !== undefined && path !== '/consultations/start'))
         throw Error('Unsupported dashboard operation');
     const before = owner();
     const response = await fetch(publicAuthBase() + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + before.token, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]), credentials: 'omit', cache: 'no-store' });

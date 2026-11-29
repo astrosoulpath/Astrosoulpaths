@@ -39,9 +39,8 @@ function ChartCard({
         </h3>
 
         <p className="mt-3 text-sm leading-6 text-gray-600">
-          This chart is not available in the current backend
-          response. It will appear when the astrology API returns
-          chart data.
+          This chart is not included in this report. Other available
+          sections are shown below.
         </p>
       </div>
     );
@@ -240,7 +239,7 @@ export function KundliResult({
         </h3>
 
         {result.planets?.length ? (
-          <div className="mt-5 overflow-x-auto">
+          <div className="mt-5 overflow-x-auto" role="region" aria-label="Planetary positions" tabIndex={0}>
             <table className="w-full min-w-[700px] text-left">
               <thead>
                 <tr className="border-b text-sm text-gray-500">
@@ -286,8 +285,7 @@ export function KundliResult({
           </div>
         ) : (
           <p className="mt-4 text-gray-600">
-            Planetary data is not available in the current API
-            response.
+            Planetary positions are not included in this report.
           </p>
         )}
       </div>
@@ -318,8 +316,7 @@ export function KundliResult({
             </div>
           ) : (
             <p className="mt-4 text-gray-600">
-              Dasha details are not available in the current API
-              response.
+              Dasha details are not included in this report.
             </p>
           )}
         </div>
@@ -372,8 +369,8 @@ export function KundliResult({
             </div>
           ) : (
             <p className="mt-4 text-gray-600">
-              No normalized Dosha summary is supplied. Detailed source fields,
-              when available, appear in the report sections below.
+              A Dosha summary is not included in this report. Additional recorded
+              details, when available, appear in the report sections below.
             </p>
           )}
         </div>

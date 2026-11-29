@@ -1,4 +1,5 @@
-﻿import {
+import { withCustomerKundliEntitlement } from './customer-kundli-entitlement';
+import {
   BadGatewayException,
   BadRequestException,
   ForbiddenException,
@@ -339,16 +340,19 @@ export class KundliService {
     return !ascendant || validHouse(ascendant);
   }
 
-  async getOrCreateKundli(params: AstroParams) {
+  async getOrCreateKundli(params: AstroParams, repository = this.repo) {
     const hash = this.languageCacheHash(params);
 
-    let kundli = await this.repo.findByHash(hash);
+    if (repository !== this.repo) await repository.lockHash(hash);
+    let kundli = await repository.findByHash(hash);
 
     if (!kundli) {
       this.logger.log(`kundli.create hash=${hash}`);
 
       try {
-        kundli = await this.repo.createKundli(this.mapToKundliData(params, hash));
+        kundli = await repository.createKundli(
+          this.mapToKundliData(params, hash),
+        );
       } catch (error: unknown) {
         // A simultaneous same-input request may have won the unique-hash race.
         // Recover only when that exact cache row can now be confirmed.
@@ -359,7 +363,7 @@ export class KundliService {
           error.code !== 'P2002'
         )
           throw error;
-        kundli = await this.repo.findByHash(hash);
+        kundli = await repository.findByHash(hash);
         if (!kundli) throw error;
       }
     }
@@ -499,102 +503,117 @@ export class KundliService {
       throw new ForbiddenException('Customer account is inactive or blocked');
     }
 
-    const profile = user.userProfile;
-
-    const preferences = user.UserPreference ?? {
-      chartStyle: 'NORTH_INDIAN',
-      monthType: 'AMANT',
-      darkMode: false,
-      hideOuterPlanets: false,
-      customCalendar: false,
-    };
-
-    if (!profile) {
-      throw new BadRequestException({
-        code: 'BIRTH_PROFILE_INCOMPLETE',
-        message: 'Complete your birth profile to generate your Kundli',
-      });
+    if (user.isAstrologer) {
+      throw new ForbiddenException('Use the authorized professional consultation workflow');
     }
+    return withCustomerKundliEntitlement(
+      this.prisma,
+      user.id,
+      async (transaction) => {
+        const profile = user.userProfile;
 
-    const fullName = profile.fullName?.trim();
-    const birthDate = profile.dateOfBirth;
-    const timeOfBirth = profile.timeOfBirth?.trim();
+        const preferences = user.UserPreference ?? {
+          chartStyle: 'NORTH_INDIAN',
+          monthType: 'AMANT',
+          darkMode: false,
+          hideOuterPlanets: false,
+          customCalendar: false,
+        };
 
-    if (
-      !fullName ||
-      !birthDate ||
-      !timeOfBirth ||
-      profile.latitude == null ||
-      profile.longitude == null ||
-      profile.timezone == null
-    ) {
-      throw new BadRequestException({
-        code: 'BIRTH_PROFILE_INCOMPLETE',
-        message:
-          'Name, birth date, birth time and complete birth location are required',
-      });
-    }
+        if (!profile) {
+          throw new BadRequestException({
+            code: 'BIRTH_PROFILE_INCOMPLETE',
+            message: 'Complete your birth profile to generate your Kundli',
+          });
+        }
 
-    const normalizedLang = lang?.trim().toLowerCase() || 'en';
+        const fullName = profile.fullName?.trim();
+        const birthDate = profile.dateOfBirth;
+        const timeOfBirth = profile.timeOfBirth?.trim();
 
-    const params: AstroParams = {
-      dob: birthDate.toISOString().split('T')[0],
-      tob: overrides.tob ?? timeOfBirth,
-      lat: overrides.lat ?? profile.latitude,
-      lon: overrides.lon ?? profile.longitude,
-      timezone: overrides.timezone ?? profile.timezone,
-      lang: normalizedLang,
-      name: fullName,
-      gender: profile.gender.toLowerCase() as 'male' | 'female' | 'other',
-      place:
-        overrides.place ??
-        [profile.city, profile.state, profile.country]
-          .filter(Boolean)
-          .join(', '),
-      userId: user.id,
-    };
+        if (
+          !fullName ||
+          !birthDate ||
+          !timeOfBirth ||
+          profile.latitude == null ||
+          profile.longitude == null ||
+          profile.timezone == null
+        ) {
+          throw new BadRequestException({
+            code: 'BIRTH_PROFILE_INCOMPLETE',
+            message:
+              'Name, birth date, birth time and complete birth location are required',
+          });
+        }
 
-    if (profile.timezoneName && overrides.timezone === undefined && overrides.lat === undefined && overrides.lon === undefined) {
-      try { params.timezone = resolveIanaBirthTime(params.dob, params.tob, profile.timezoneName).offsetHours; }
-      catch { throw new BadRequestException('Birth time or IANA timezone is invalid or ambiguous. Confirm the birth location and historical time.'); }
-    }
-    const generated = await this.generateReport(params, normalizedLang);
+        const normalizedLang = lang?.trim().toLowerCase() || 'en';
 
-    return {
-      userId: user.id,
-      profile: {
-        profileId: profile.id,
-        name: fullName,
-        gender: profile.gender,
-        birthPlace: params.place,
-        dob: params.dob,
-        tob: params.tob,
-        lat: params.lat,
-        lon: params.lon,
-        timezone: params.timezone,
+        const params: AstroParams = {
+          dob: birthDate.toISOString().split('T')[0],
+          tob: overrides.tob ?? timeOfBirth,
+          lat: overrides.lat ?? profile.latitude,
+          lon: overrides.lon ?? profile.longitude,
+          timezone: overrides.timezone ?? profile.timezone,
+          lang: normalizedLang,
+          name: fullName,
+          gender: profile.gender.toLowerCase() as 'male' | 'female' | 'other',
+          place:
+            overrides.place ??
+            [profile.city, profile.state, profile.country]
+              .filter(Boolean)
+              .join(', '),
+          userId: user.id,
+        };
+
+        if (profile.timezoneName && overrides.timezone === undefined && overrides.lat === undefined && overrides.lon === undefined) {
+          try { params.timezone = resolveIanaBirthTime(params.dob, params.tob, profile.timezoneName).offsetHours; }
+          catch { throw new BadRequestException('Birth time or IANA timezone is invalid or ambiguous. Confirm the birth location and historical time.'); }
+        }
+        const generated = await this.generateReport(params, normalizedLang, {
+          repository: KundliRepository.forTransaction(transaction),
+        });
+
+        return {
+          userId: user.id,
+          profile: {
+            profileId: profile.id,
+            name: fullName,
+            gender: profile.gender,
+            birthPlace: params.place,
+            dob: params.dob,
+            tob: params.tob,
+            lat: params.lat,
+            lon: params.lon,
+            timezone: params.timezone,
+          },
+          kundli: generated.kundli,
+          report: generated.report,
+          source: generated.source,
+          preferences: {
+            chartStyle: preferences.chartStyle,
+            monthType: preferences.monthType,
+            darkMode: preferences.darkMode,
+            hideOuterPlanets: preferences.hideOuterPlanets,
+            customCalendar: preferences.customCalendar,
+          },
+        };
       },
-      kundli: generated.kundli,
-      report: generated.report,
-      source: generated.source,
-      preferences: {
-        chartStyle: preferences.chartStyle,
-        monthType: preferences.monthType,
-        darkMode: preferences.darkMode,
-        hideOuterPlanets: preferences.hideOuterPlanets,
-        customCalendar: preferences.customCalendar,
-      },
-    };
+    );
   }
   async generateReport(
     params: AstroParams,
     lang = 'en',
     options?: {
       forceRefresh?: boolean;
+      repository?: KundliRepository;
     },
   ) {
-    const kundli = await this.getOrCreateKundli({ ...params, lang });
+    const repository = options?.repository ?? this.repo;
+    const kundli = options?.repository
+      ? await this.getOrCreateKundli({ ...params, lang }, repository)
+      : await this.getOrCreateKundli({ ...params, lang });
 
-    const cached = await this.repo.findKundliData(kundli.id, lang);
+    const cached = await repository.findKundliData(kundli.id, lang);
 
     /*
      * Cache is trusted only when the same professional validator
@@ -673,7 +692,7 @@ export class KundliService {
             ...aiAnalysis,
           };
 
-          await this.repo.saveKundliData(kundli.id, lang, {
+          await repository.saveKundliData(kundli.id, lang, {
             vedic: report,
           });
 
@@ -746,7 +765,7 @@ export class KundliService {
      * calculation stays in DB and does not require another
      * provider API call.
      */
-    await this.repo.saveKundliData(kundli.id, lang, {
+    await repository.saveKundliData(kundli.id, lang, {
       vedic: report,
     });
 
@@ -766,7 +785,7 @@ export class KundliService {
         ...aiAnalysis,
       };
 
-      await this.repo.saveKundliData(kundli.id, lang, {
+      await repository.saveKundliData(kundli.id, lang, {
         vedic: report,
       });
 

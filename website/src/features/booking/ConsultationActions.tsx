@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { formatStoredMoney } from "@/lib/currency-display";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -198,7 +199,7 @@ export function ConsultationActions({
               className="shrink-0 font-semibold text-red-700 transition hover:text-red-900"
               aria-label="Close error"
             >
-              Ã—
+              ×
             </button>
           </div>
         </div>
@@ -245,11 +246,11 @@ export function ConsultationActions({
             </p>
 
             <p className="mt-1 text-xl font-bold text-[#D4AF37]">
-              â‚¹{estimatedAmount.toFixed(2)}
+              {formatStoredMoney(estimatedAmount.toFixed(2), "INR", "IN", "symbol")}
             </p>
 
             <p className="mt-1 text-xs text-gray-500">
-              â‚¹{safePricePerMin.toFixed(2)}
+              {formatStoredMoney(safePricePerMin.toFixed(2), "INR", "IN", "symbol")}
               /minute
             </p>
           </div>
@@ -271,7 +272,7 @@ export function ConsultationActions({
           className="rounded-xl bg-[#D4AF37] px-6 py-4 font-semibold text-[#0B1026] transition hover:bg-[#C9A52F] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
         >
           {!isOnline
-            ? "Chat Unavailable â€” Offline"
+            ? "Chat Unavailable — Offline"
             : !chatEnabled
               ? "Chat Unavailable"
               : `Continue with ${selectedMinutes}-Minute Chat`}
@@ -286,7 +287,7 @@ export function ConsultationActions({
           className="rounded-xl bg-[#0B1026] px-6 py-4 font-semibold text-white transition hover:bg-[#171D3D] disabled:cursor-not-allowed disabled:bg-gray-300"
         >
           {!isOnline
-            ? "Audio Call Unavailable â€” Offline"
+            ? "Audio Call Unavailable — Offline"
             : !audioEnabled
               ? "Audio Call Unavailable"
               : `Continue with ${selectedMinutes}-Minute Audio Call`}

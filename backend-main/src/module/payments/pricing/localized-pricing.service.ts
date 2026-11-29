@@ -51,7 +51,7 @@ export class LocalizedPricingService {
 
     const fx = await this.fxRateService.getRate(baseCurrency, targetCurrency);
 
-    const converted = baseAmount.mul(fx.rate);
+    const converted = baseAmount.mul(fx.rateDecimal ?? fx.rate);
 
     const amount = this.roundForCurrency(converted, targetCurrency);
 
@@ -106,7 +106,7 @@ export class LocalizedPricingService {
       return 0;
     }
 
-    if (currency === 'KWD' || currency === 'BHD') {
+    if (currency === 'KWD' || currency === 'BHD' || currency === 'OMR') {
       return 3;
     }
 
@@ -118,7 +118,7 @@ export class LocalizedPricingService {
       return 0;
     }
 
-    if (currency === 'KWD' || currency === 'BHD') {
+    if (currency === 'KWD' || currency === 'BHD' || currency === 'OMR') {
       return 3;
     }
 

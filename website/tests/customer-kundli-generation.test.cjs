@@ -35,3 +35,9 @@ test('PDF path carries language and rejects wrong MIME, HTML and account switche
  const blob=await r.api.downloadCustomerKundli(owner,'hi',new AbortController().signal);assert.ok(blob.size>0);assert.ok(r.calls[0].url.endsWith('/pdf?lang=hi'));
  const switched=setup((_url,_init,change)=>({ok:true,status:200,headers:new Headers({'content-type':'application/pdf'}),blob:async()=>{change();return new Blob(['%PDF-1.4']);}}));await assert.rejects(switched.api.downloadCustomerKundli(owner,'hi',new AbortController().signal),/session changed/);
 });
+
+test('historical review is actionable and does not expose private response details or retry generation',async()=>{
+ const r=setup((url)=>url.endsWith('/user/profile')?json({success:true,data:{id:'synthetic-profile'}}):new Response(JSON.stringify({code:'CUSTOMER_KUNDLI_HISTORY_REVIEW_REQUIRED',message:'PRIVATE_EVIDENCE'}),{status:409,headers:{'content-type':'application/json'}}));
+ await assert.rejects(r.api.generateCustomerKundli(valid(),true,new AbortController().signal),error=>/earlier Kundli history needs verification/.test(error.message)&&!error.message.includes('PRIVATE_EVIDENCE'));
+ assert.equal(r.calls.length,3);
+});

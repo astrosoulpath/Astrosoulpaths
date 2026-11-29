@@ -33,3 +33,11 @@ export async function DELETE(request: NextRequest) {
   response.cookies.set(ADMIN_SESSION_COOKIE, '', { ...ADMIN_COOKIE_OPTIONS, maxAge: 0 });
   return response;
 }
+
+export async function GET(request: NextRequest) {
+  try {
+    const token = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+    const verified = await verifyAdminSessionToken(token);
+    return NextResponse.json(verified ? {success:true,authorized:true,role:'ADMIN'} : {success:false}, {status:verified?200:401,headers:{'Cache-Control':'private, no-store',Vary:'Cookie'}});
+  } catch { return NextResponse.json({success:false},{status:503,headers:{'Cache-Control':'private, no-store',Vary:'Cookie'}}); }
+}

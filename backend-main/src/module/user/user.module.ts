@@ -1,3 +1,5 @@
+import { FxRateService } from '../payments/pricing/fx-rate.service';
+import { CurrencyController } from "./currency.controller";
 import {
   AccountDeletionController,
   AccountDeletionRequests,
@@ -8,8 +10,8 @@ import { UserController } from './user.controller';
 
 @Global()
 @Module({
-  controllers: [UserController, AccountDeletionController],
-  providers: [UserService, AccountDeletionRequests],
+  controllers: [CurrencyController, UserController, AccountDeletionController],
+  providers: [UserService, AccountDeletionRequests, FxRateService],
   exports: [UserService],
 })
 export class UserModule {}

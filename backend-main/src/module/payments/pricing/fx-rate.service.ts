@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import {
   BadGatewayException,
   Injectable,
@@ -30,6 +31,7 @@ export class FxRateService {
     targetCurrency: string,
   ): Promise<{
     rate: number;
+    rateDecimal?: string;
     source: 'openexchangerates';
     providerTimestamp: Date;
   }> {
@@ -43,6 +45,7 @@ export class FxRateService {
     if (base === target) {
       return {
         rate: 1,
+        rateDecimal: "1",
         source: 'openexchangerates',
         providerTimestamp: new Date(),
       };
@@ -88,7 +91,9 @@ export class FxRateService {
      *
      * 1 BASE = Y / X TARGET
      */
-    const crossRate = targetUsdRate / baseUsdRate;
+    const Exact = Prisma.Decimal.clone({ precision: 40 });
+    const rateDecimal = new Exact(targetUsdRate).div(baseUsdRate).toString();
+    const crossRate = Number(rateDecimal);
 
     if (!Number.isFinite(crossRate) || crossRate <= 0) {
       throw new BadGatewayException('Unable to calculate exchange rate');
@@ -96,6 +101,7 @@ export class FxRateService {
 
     return {
       rate: crossRate,
+      rateDecimal,
       source: 'openexchangerates',
       providerTimestamp: new Date(data.timestamp * 1000),
     };
@@ -103,6 +109,7 @@ export class FxRateService {
 
   async getUsdRate(targetCurrency: string): Promise<{
     rate: number;
+    rateDecimal?: string;
     source: 'openexchangerates';
     providerTimestamp: Date;
   }> {
@@ -115,7 +122,7 @@ export class FxRateService {
   }> {
     const now = Date.now();
 
-    if (this.cached && this.cached.expiresAt > now) {
+    if (this.cached && this.cached.expiresAt > now && now - this.cached.timestamp * 1000 <= 86400000 && this.cached.timestamp * 1000 <= now + 300000) {
       return {
         timestamp: this.cached.timestamp,
         rates: this.cached.rates,
@@ -162,6 +169,7 @@ export class FxRateService {
       if (
         typeof timestamp !== 'number' ||
         !Number.isFinite(timestamp) || timestamp <= 0 ||
+        timestamp * 1000 > now + 300000 || now - timestamp * 1000 > 86400000 ||
         body.base !== 'USD' ||
         !rates ||
         Array.isArray(rates) ||

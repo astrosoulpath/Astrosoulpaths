@@ -1,4 +1,4 @@
-﻿@import "react-phone-number-input/style.css";
+@import "react-phone-number-input/style.css";
 @import "tailwindcss";
 
 :root {
@@ -23,7 +23,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Inter, system-ui, "Nirmala UI", "Noto Sans", sans-serif;
 }
 
 
@@ -566,3 +566,20 @@ video {
 
 /* ===== PUBLIC PREMIUM ARTWORK END ===== */
 
+
+
+/* ASP website tokens: existing Geist assets, native multilingual fallbacks; no added font request. */
+:root{--asp-navy:#101b35;--asp-gold:#d4af68;--asp-gold-ink:#71501f;--asp-ivory:#f8f5ed;--asp-slate:#475569;--asp-border:#e2d8c5;--asp-radius:1.25rem;--asp-content:82rem;--asp-display:Georgia,"Noto Serif",serif}
+html{scroll-padding-top:6rem}body{font-size:1rem;line-height:1.65;-webkit-text-size-adjust:100%}
+.asp-skip-link{position:fixed;inset-block-start:.75rem;inset-inline-start:1rem;transform:translateY(-180%);z-index:10000;background:var(--asp-navy);color:white;padding:.75rem 1rem;border-radius:.5rem;font-weight:600}
+.asp-skip-link:focus{transform:translateY(0);outline:3px solid var(--asp-gold);outline-offset:3px}
+:where(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--asp-gold-ink);outline-offset:4px;box-shadow:0 0 0 6px #fff}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+
+
+/* Shared release typography; monetary data and account policy are unchanged. */
+:root{--font-geist-sans:var(--font-inter);--asp-navy:#101B35;--asp-gold:#D4AF68;--asp-ivory:#F8F5ED;--asp-display-font:var(--font-editorial),Georgia,"Nirmala UI","Noto Serif",serif}
+body{font-family:var(--font-inter),"Nirmala UI","Noto Sans",system-ui,sans-serif;font-size:1rem;line-height:1.65;color:var(--asp-navy)}
+button,input,select,textarea{font-family:inherit}input,select,textarea{font-size:1rem}
+:where(h1,h2,h3){font-family:var(--asp-display-font);font-weight:600}
+:where(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #8A631C;outline-offset:3px}

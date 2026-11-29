@@ -26,6 +26,7 @@ const more = [
   ["About Us", "/about"],
   ["Contact Us", "/contact"],
   ["Our Services", "/services"],
+  ["Country and currency", "/account/currency"],
 ] as const;
 export default function Navbar() {
   const pathname = usePathname(),

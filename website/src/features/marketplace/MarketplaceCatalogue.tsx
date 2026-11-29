@@ -22,9 +22,9 @@ export function MarketplaceCatalogue() {
       .finally(() => { if(active) setLoading(false); });
     return () => { active = false; abort.abort(); };
   }, [search, category, page, revision]);
-  return <main className={s.page}><div className={s.shell}>
-    <p className="text-sm uppercase tracking-widest text-[#82632d]">Soul Bazaar · local preview</p><h1 className="my-4 text-4xl font-semibold">Objects with meaning</h1>
-    <p>Approved listings from existing sellers. Paid checkout is not enabled in this website preview.</p>
+  return <main className={s.page+" "+s.marketplacePage}><div className={s.shell}>
+    <p className="text-sm uppercase tracking-widest text-[#82632d]">Soul Bazaar</p><h1 className="my-4 text-4xl font-semibold">Objects with meaning</h1>
+    <p>Approved listings from existing sellers. Checkout is currently unavailable.</p>
     <nav className="my-6 flex flex-wrap gap-6"><Link href="/marketplace/customer" className="underline">My cart & orders</Link><Link href="/marketplace/seller" className="underline">Seller workspace</Link></nav>
     <div className="my-8 flex flex-wrap gap-4"><label className={s.field}>Search<input type="search" maxLength={200} value={search} onChange={e => {setSearch(e.target.value);setPage(1);}} /></label><label className={s.field}>Category<select value={category} onChange={e => {setCategory(e.target.value);setPage(1);}}><option value="">All categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
     {loading && <p role="status">Loading catalogue…</p>}{error && <p role="alert">{error} <button className="underline" onClick={() => setRevision(r => r + 1)}>Retry</button></p>}

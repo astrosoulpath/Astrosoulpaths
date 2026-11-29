@@ -18,6 +18,7 @@ const serviceLinks = [
 ];
 
 const supportLinks = [
+  { label: "Shipping Information", href: "/shipping-policy" },
   { label: "Delete Account", href: "/account/delete" },
   { label: "About Us", href: "/about" },
   { label: "Contact Us", href: "/contact" },

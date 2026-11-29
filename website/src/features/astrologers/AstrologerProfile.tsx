@@ -329,7 +329,7 @@ export function AstrologerProfile({
         <div className="-mt-20 p-6 sm:p-8">
           <div className="flex flex-col gap-8 md:flex-row">
             <div className="shrink-0">
-              <div className="rounded-full bg-white p-2 shadow-xl">
+              <div className="mx-auto w-fit rounded-full bg-white p-2 shadow-xl md:mx-0">
                 <AstrologerPortrait name={safeName} url={astrologer.avatarUrl}/>
 
               </div>
@@ -384,21 +384,7 @@ export function AstrologerProfile({
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-[#FAF7F0] px-4 py-3 text-center">
-                  <p className="text-xl font-bold text-[#0B1026]">
-                    {rating > 0
-                      ? `⭐ ${rating.toFixed(
-                          1,
-                        )}`
-                      : "New"}
-                  </p>
 
-                  <p className="mt-1 text-xs text-gray-500">
-                    {rating > 0
-                      ? "Verified rating"
-                      : astrologer.reviewCount === 0 ? "New astrologer" : "No rating supplied"}
-                  </p>
-                </div>
               </div>
 
               <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -409,7 +395,7 @@ export function AstrologerProfile({
 
                   <p className="mt-1 font-bold text-[#0B1026]">
                     {experience > 0
-                      ? `${experience} Years`
+                      ? `${experience} ${experience === 1 ? "year" : "years"}`
                       : "Not specified"}
                   </p>
                 </div>
@@ -460,7 +446,7 @@ export function AstrologerProfile({
                 </h2>
 
                 <p className="mt-3 leading-7 text-gray-700">
-                  {astrologer.bio?.trim() ||
+                  {(astrologer.bio?.trim().toLowerCase() === "test astrologer" ? "" : astrologer.bio?.trim()) ||
                     "This astrologer has not added a detailed biography yet."}
                 </p>
               </div>

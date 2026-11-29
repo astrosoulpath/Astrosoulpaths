@@ -29,6 +29,13 @@ async function request(owner: string, path: string, signal: AbortSignal, payload
   });
   assertSession(owner, signal);
   if (response.status === 401 || response.status === 403) throw Error("Your Customer session could not authorize this request. Sign in again.");
+  if (response.status === 409) {
+    const body: unknown = await response.json().catch(() => null);
+    assertSession(owner, signal);
+    if (record(body).code === "CUSTOMER_KUNDLI_HISTORY_REVIEW_REQUIRED") {
+      throw Error("Your earlier Kundli history needs verification. Your existing authorized reports remain available; contact support before generating again.");
+    }
+  }
   if (!response.ok) throw Error("Unable to complete this Kundli request. Check your birth profile and try again.");
   return response;
 }

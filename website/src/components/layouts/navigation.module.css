@@ -1,4 +1,4 @@
-﻿.header {
+.header {
   position: sticky;
   top: 0;
   z-index: 50;
@@ -291,3 +291,8 @@
 
 /* Dashboard parity: typography only; navigation layout/colors preserved. */
 .header{font-family:var(--font-geist-sans),Arial,Helvetica,sans-serif}.desktopNav>a,.desktopNav button,.login,.started{line-height:1.5;letter-spacing:.01em}
+
+
+/* Readable, compact navigation; existing authorization/menu behavior is unchanged. */
+.header :is(a,button){font-size:.9375rem;line-height:1.5}.header button{min-height:44px}.header{isolation:isolate}
+@media(max-width:640px){.header :is(a,button){font-size:1rem}}

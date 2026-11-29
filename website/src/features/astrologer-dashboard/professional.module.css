@@ -4,7 +4,7 @@
 }
 .professional h1,
 .professional h2 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-editorial), Georgia, "Times New Roman", serif;
   font-weight: 400;
 }
 .status {
@@ -207,3 +207,5 @@
     transition: none !important;
   }
 }
+
+.professional h1{font-size:clamp(1.875rem,3vw,2.25rem);line-height:1.2;font-weight:600}.professional h2{font-size:clamp(1.5rem,2.2vw,1.875rem);font-weight:600}.professional small{font-size:.875rem}

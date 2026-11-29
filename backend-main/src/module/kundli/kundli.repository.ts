@@ -1,9 +1,19 @@
+import type { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 
 @Injectable()
 export class KundliRepository {
   constructor(private prisma: PrismaService) {}
+
+  static forTransaction(transaction: Prisma.TransactionClient) {
+    return new KundliRepository(transaction as PrismaService);
+  }
+
+  async lockHash(hash: string) {
+    await this.prisma
+      .$queryRaw`SELECT pg_advisory_xact_lock(11930, hashtext(${hash}))::text`;
+  }
 
   async findByHash(hash: string) {
     return this.prisma.kundli.findUnique({
