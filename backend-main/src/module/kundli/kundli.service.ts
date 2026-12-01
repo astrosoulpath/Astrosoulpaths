@@ -1,3 +1,5 @@
+import type { KundliReport as LocalPersonalReport } from './types/kundli-report.type';
+import { withStoredKundliAnalysis } from './kundli-stored-analysis';
 import { withCustomerKundliEntitlement } from './customer-kundli-entitlement';
 import {
   BadGatewayException,
@@ -340,8 +342,8 @@ export class KundliService {
     return !ascendant || validHouse(ascendant);
   }
 
-  async getOrCreateKundli(params: AstroParams, repository = this.repo) {
-    const hash = this.languageCacheHash(params);
+  async getOrCreateKundli(params: AstroParams, repository = this.repo, ownedHash?: string) {
+    const hash = ownedHash ?? this.languageCacheHash(params);
 
     if (repository !== this.repo) await repository.lockHash(hash);
     let kundli = await repository.findByHash(hash);
@@ -395,6 +397,100 @@ export class KundliService {
     this.logger.log(`kundli.cache.save kundliId=${kundli.id} lang=${lang}`);
 
     return this.repo.saveKundliData(kundli.id, lang, data);
+  }
+
+  /** Read-only: same identity resolution as generation, no locks, AI or claim writes. */
+  async getMyKundliAccess(supabaseUserId: string) {
+    const normalizedSupabaseId = supabaseUserId?.trim();
+    if (!normalizedSupabaseId) throw new ForbiddenException('Authenticated customer is required');
+    const mappedIdentity = await this.prisma.userAuthIdentity.findUnique({
+      where: {
+        provider_providerUserId: {
+          provider: 'supabase',
+
+          providerUserId: normalizedSupabaseId,
+        },
+      },
+
+      select: {
+        userId: true,
+      },
+    });
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          ...(mappedIdentity?.userId ? [{ id: mappedIdentity.userId }] : []),
+
+          { supabaseId: normalizedSupabaseId },
+
+          { id: normalizedSupabaseId },
+        ],
+      },
+
+      select: {
+        id: true,
+        isActive: true,
+        isBlocked: true,
+        isAstrologer: true,
+        userProfile: {
+          select: {
+            id: true,
+            fullName: true,
+            gender: true,
+            dateOfBirth: true,
+            timeOfBirth: true,
+            latitude: true,
+            longitude: true,
+            timezone: true,
+            timezoneName: true,
+            city: true,
+            state: true,
+            country: true,
+          },
+        },
+        UserPreference: {
+          select: {
+            chartStyle: true,
+            monthType: true,
+            darkMode: true,
+            hideOuterPlanets: true,
+            customCalendar: true,
+          },
+        },
+      },
+    });
+
+
+    if (!user) throw new NotFoundException('Customer account not found');
+    if (!user.isActive || user.isBlocked) throw new ForbiddenException('Customer account is inactive or blocked');
+    const existing = await this.prisma.$queryRaw<Array<{ response: unknown }>>`
+      SELECT response FROM public."CustomerFreeKundli" WHERE "userId" = ${user.id}`;
+    // An immutable canonical claim is ownership evidence. Never infer a free
+    // allowance or historical ownership from a globally shared birth-chart hash.
+    if (existing.length) return { status: 'EXISTING_REPORT', existing: await this.withStoredPersonalAnalysis(existing[0].response) };
+    if (process.env.CUSTOMER_PERSONAL_KUNDLI_ENABLED === 'true') {
+      const personal = await this.prisma.$queryRawUnsafe<Array<{ response: unknown }>>('SELECT response FROM public."CustomerPersonalKundli" WHERE "userId"=$1 ORDER BY "createdAt" DESC,id DESC LIMIT 1', user.id);
+      if (personal.length) return { status: 'EXISTING_REPORT', existing: await this.withStoredPersonalAnalysis(personal[0].response) };
+    }
+    const eligible = await this.prisma.$queryRaw<Array<{ eligible: number }>>`
+      SELECT 1 AS eligible FROM public."User" u
+      CROSS JOIN public."CustomerFreeKundliCutover" policy
+      WHERE u.id = ${user.id} AND policy.id = true
+      AND (u."createdAt" > policy."cutoverAt" OR EXISTS (
+        SELECT 1 FROM public."CustomerFreeKundliEligibility" evidence
+        WHERE evidence."userId" = u.id AND evidence.decision = 'VERIFIED_UNUSED'
+      ))`;
+    return { status: eligible.length ? 'ELIGIBLE' : 'HISTORY_REVIEW_REQUIRED', existing: null };
+  }
+
+  private withStoredPersonalAnalysis<T>(response: T): Promise<T> {
+    return withStoredKundliAnalysis(response, (kundliId, lang) =>
+      this.prisma.kundliData.findUnique({
+        where: { kundliId_lang: { kundliId, lang } },
+        select: { lang: true, vedic: true },
+      }),
+    );
   }
 
   async generateMyKundli(
@@ -503,13 +599,27 @@ export class KundliService {
       throw new ForbiddenException('Customer account is inactive or blocked');
     }
 
-    if (user.isAstrologer) {
-      throw new ForbiddenException('Use the authorized professional consultation workflow');
+    // Reading a website-owned report is not another mobile free generation.
+    // A changed/unknown input still follows the unchanged legacy mobile policy.
+    if (process.env.CUSTOMER_PERSONAL_KUNDLI_ENABLED === 'true' && user.userProfile?.dateOfBirth) {
+      const p = user.userProfile;
+      const saved = await this.prisma.$queryRawUnsafe<Array<{ response: unknown }>>(
+        `SELECT response FROM public."CustomerPersonalKundli" WHERE "userId"=$1 AND response->'profile'->>'dob'=$2 AND response->'profile'->>'tob'=$3 AND (response->'profile'->>'lat')::float8=$4 AND (response->'profile'->>'lon')::float8=$5 AND (response->'profile'->>'timezone')::float8=$6 ORDER BY "createdAt" DESC,id DESC LIMIT 1`,
+        user.id, p.dateOfBirth!.toISOString().split('T')[0], overrides.tob ?? p.timeOfBirth,
+        overrides.lat ?? p.latitude, overrides.lon ?? p.longitude, overrides.timezone ?? p.timezone,
+      );
+      if (saved.length) return this.withStoredPersonalAnalysis(saved[0].response as { userId: string; profile: { profileId: string; name: string; gender: string; birthPlace: string; dob: string; tob: string; lat: number; lon: number; timezone: number }; kundli: Awaited<ReturnType<KundliRepository['createKundli']>>; report: LocalPersonalReport; source: string; preferences: { chartStyle: string; monthType: string; darkMode: boolean; hideOuterPlanets: boolean; customCalendar: boolean } });
     }
-    return withCustomerKundliEntitlement(
+
+    const response = await withCustomerKundliEntitlement(
       this.prisma,
       user.id,
       async (transaction) => {
+        // Personal eligibility belongs to the canonical Customer identity, not
+        // its additional Astrologer profile. The controller enforces personal
+        // context; the shared entitlement transaction preserves HOLDs and the
+        // one-free-claim rule across clients. Professional routes keep their
+        // separate subscription, approval, consultation and consent guards.
         const profile = user.userProfile;
 
         const preferences = user.UserPreference ?? {
@@ -599,6 +709,7 @@ export class KundliService {
         };
       },
     );
+    return this.withStoredPersonalAnalysis(response);
   }
   async generateReport(
     params: AstroParams,
@@ -606,11 +717,14 @@ export class KundliService {
     options?: {
       forceRefresh?: boolean;
       repository?: KundliRepository;
+      skipAiAnalysis?: boolean;
+      personalCacheOwner?: string;
     },
   ) {
     const repository = options?.repository ?? this.repo;
+    const ownedHash = options?.personalCacheOwner ? generateHash({ owner: options.personalCacheOwner, birthHash: generateKundliHash(params), lang }, 'customer-owned-personal-v1') : undefined;
     const kundli = options?.repository
-      ? await this.getOrCreateKundli({ ...params, lang }, repository)
+      ? await this.getOrCreateKundli({ ...params, lang }, repository, ownedHash)
       : await this.getOrCreateKundli({ ...params, lang });
 
     const cached = await repository.findKundliData(kundli.id, lang);
@@ -682,7 +796,7 @@ export class KundliService {
         !report.analysis?.d1Explanation ||
         !report.analysis?.d9Explanation;
 
-      if (needsAiAnalysis) {
+      if (needsAiAnalysis && !options?.skipAiAnalysis) {
         try {
           const aiAnalysis =
             await this.kundliAiService.generateAnalysis(report, lang);
@@ -777,6 +891,7 @@ export class KundliService {
      * AI is interpretation only.
      * Never fabricate missing astrology values.
      */
+    if (!options?.skipAiAnalysis) {
     try {
       const aiAnalysis = await this.kundliAiService.generateAnalysis(report, lang);
 
@@ -799,6 +914,8 @@ export class KundliService {
       this.logger.warn(
         `kundli.ai.provider.unavailable kundliId=${kundli.id} lang=${lang} message=${message}`,
       );
+    }
+
     }
 
     if (providerValidation.advancedMissingSections.length > 0) {

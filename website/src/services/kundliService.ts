@@ -81,6 +81,7 @@ export type KundliGeneratedData = {
 
   planets?: KundliPlanet[];
   dashas?: KundliDashaPeriod[];
+  currentDashas?: { maha?: KundliDashaPeriod; antar?: KundliDashaPeriod };
   doshas?: KundliDosha[];
 
   pdfUrl?: string | null;
@@ -126,6 +127,8 @@ type BackendChart = {
 };
 
 type BackendDashaPeriod = {
+  antardasha?: BackendDashaPeriod[];
+  subPeriods?: BackendDashaPeriod[];
   children?: BackendDashaPeriod[];
   level?: string;
   lord?: string;
@@ -155,6 +158,7 @@ type BackendReport = {
   } | null;
 
   dasha?: {
+    current?: { mahaDasha?: BackendDashaPeriod; antarDasha?: BackendDashaPeriod };
     timeline?: BackendDashaPeriod[];
     active_periods?: unknown;
     birth_balance?: unknown;
@@ -398,13 +402,13 @@ function mapDashaPeriod(period: BackendDashaPeriod): KundliDashaPeriod {
     startDate: period.start,
     endDate: period.end,
     durationYears: period.duration_years,
-    subPeriods: Array.isArray(period.sub_periods ?? period.children)
-      ? (period.sub_periods ?? period.children)!.map(mapDashaPeriod)
+    subPeriods: Array.isArray(period.sub_periods ?? period.antardasha ?? period.children ?? period.subPeriods)
+      ? (period.sub_periods ?? period.antardasha ?? period.children ?? period.subPeriods)!.map(mapDashaPeriod)
       : [],
   };
 }
 
-export function normalizeKundliData(backend: BackendKundliData): KundliGeneratedData {
+export function normalizeKundliData(backend: BackendKundliData, asOf = Date.now()): KundliGeneratedData {
   const report = backend.report || {};
 
   const planets = Array.isArray(report.planetaryPositions)
@@ -418,6 +422,19 @@ export function normalizeKundliData(backend: BackendKundliData): KundliGenerated
   const dashas = Array.isArray(report.dasha?.timeline)
     ? report.dasha.timeline.map(mapDashaPeriod)
     : [];
+
+  // Same display selection as Flutter: prefer supplied current periods,
+  // otherwise locate now within already calculated start/end intervals.
+  // This selects stored rows; it never calculates a Dasha date or planet.
+  const active = (period: KundliDashaPeriod) => {
+    const start = Date.parse(period.startDate || ""), end = Date.parse(period.endDate || "");
+    return Number.isFinite(start) && Number.isFinite(end) && asOf >= start && asOf < end;
+  };
+  const matchedMaha = dashas.find(active);
+  const currentDashas = {
+    maha: report.dasha?.current?.mahaDasha ? mapDashaPeriod(report.dasha.current.mahaDasha) : matchedMaha,
+    antar: report.dasha?.current?.antarDasha ? mapDashaPeriod(report.dasha.current.antarDasha) : matchedMaha?.subPeriods?.find(active),
+  };
 
   return {
     id: backend.id,
@@ -454,6 +471,7 @@ export function normalizeKundliData(backend: BackendKundliData): KundliGenerated
 
     planets,
     dashas,
+    currentDashas,
 
     // FreeAstro all-in-one response currently
     // does not provide normalized Dosha data.

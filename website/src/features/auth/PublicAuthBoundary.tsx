@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { verifyCustomerSession } from './customer-session';
-import { sessionCandidate, verifyNavigationSession, type NavigationSession, type Portal } from './public-auth';
+import { safeProfessionalHistoryRedirect, sessionCandidate, verifyNavigationSession, type NavigationSession, type Portal } from './public-auth';
 import { authenticatedEntryDestination } from './auth-entry-policy';
 
 /** Cookie/local-storage hints select a verifier; only its server result redirects. */
@@ -32,7 +32,7 @@ export function PublicAuthBoundary({ portal, children }: { portal: Portal; child
             : await verifyNavigationSession(pathname, current.signal);
           if (!alive || current.signal.aborted) return;
           const destination = authenticatedEntryDestination(verified, portal);
-          if (destination) router.replace(destination);
+          if (destination) router.replace(portal === 'astrologer' && destination === '/astrologer/dashboard' ? safeProfessionalHistoryRedirect(new URLSearchParams(window.location.search).get('returnTo')) : destination);
           else setState('anonymous');
         } catch {
           if (alive && !current.signal.aborted) setState('error');

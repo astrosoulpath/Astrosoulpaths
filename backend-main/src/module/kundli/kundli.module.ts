@@ -1,4 +1,8 @@
-﻿import { AstrologerKundliReportPdfService } from './astrologer-kundli-report-pdf.service';
+import { CustomerPersonalKundliPdfService } from './customer-personal-kundli-pdf.service';
+import { CustomerKundliInterpretationService } from './customer-kundli-interpretation.service';
+import { CustomerPersonalKundliService } from './customer-personal-kundli.service';
+import { CustomerPersonalKundliController } from './customer-personal-kundli.controller';
+import { AstrologerKundliReportPdfService } from './astrologer-kundli-report-pdf.service';
 import { AstrologerKundliReportPdfController } from './astrologer-kundli-report-pdf.controller';
 import { AstrologerKundliReportController } from './astrologer-kundli-report.controller';
 import { AstrologerKundliReportService } from './astrologer-kundli-report.service';
@@ -21,9 +25,15 @@ import { LocalVedicKundliProvider } from './providers/local-vedic-kundli.provide
 import { AstrologerKundliReportAttachmentService } from './astrologer-kundli-report-attachment.service';
 import { AstrologerKundliReportAttachmentController } from './astrologer-kundli-report-attachment.controller';
 @Module({
-  imports: [PrismaModule, forwardRef(() => AstroModule), NotificationsModule, ConsultationKundliV1Module.registerIfApproved()],
+  imports: [
+    PrismaModule,
+    forwardRef(() => AstroModule),
+    NotificationsModule,
+    ConsultationKundliV1Module.registerIfApproved(),
+  ],
 
   controllers: [
+    CustomerPersonalKundliController,
     AstrologerKundliReportPdfController,
     AstrologerKundliReportController,
     KundliController,
@@ -31,6 +41,9 @@ import { AstrologerKundliReportAttachmentController } from './astrologer-kundli-
   ],
 
   providers: [
+    CustomerPersonalKundliPdfService,
+    CustomerKundliInterpretationService,
+    CustomerPersonalKundliService,
     AstrologerKundliReportPdfService,
     AstrologerKundliReportService,
     KundliService,
@@ -48,9 +61,11 @@ import { AstrologerKundliReportAttachmentController } from './astrologer-kundli-
     AstrologerKundliReportAttachmentService,
   ],
 
-  exports: [KundliService, KundliOrderService, KundliPdfService, LocalVedicKundliProvider],
+  exports: [
+    KundliService,
+    KundliOrderService,
+    KundliPdfService,
+    LocalVedicKundliProvider,
+  ],
 })
 export class KundliModule {}
-
-
-

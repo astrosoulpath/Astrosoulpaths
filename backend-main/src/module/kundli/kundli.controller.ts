@@ -14,6 +14,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { Gender } from '@prisma/client';
+import { requirePersonalKundliContext } from './customer-kundli-context';
 import type { Request, Response } from 'express';
 
 import { SupabaseAuthGuard } from '../../common/guards/supabase-auth.guard';
@@ -54,6 +55,15 @@ export class KundliController {
     private readonly notificationsPushService: NotificationsPushService,
   ) {}
 
+  @Get('my-kundli/access')
+  async getMyKundliAccess(@CurrentUser() user: JWTPayload, @Res({ passthrough: true }) response: Response) {
+    requirePersonalKundliContext(user);
+    response.setHeader('Cache-Control', 'private, no-store');
+    const subject = typeof user?.sub === 'string' ? user.sub.trim() : '';
+    if (!subject) throw new UnauthorizedException('Authenticated customer is required');
+    return { success: true, data: await this.kundliService.getMyKundliAccess(subject) };
+  }
+
   @Get('my-kundli')
   async getMyKundli(
     @CurrentUser() user: JWTPayload,
@@ -64,6 +74,7 @@ export class KundliController {
     @Query('timezone') requestedTimezone?: string,
     @Query('place') requestedPlace?: string,
   ) {
+    requirePersonalKundliContext(user);
     const supabaseUserId = typeof user?.sub === 'string' ? user.sub.trim() : '';
 
     if (!supabaseUserId) {
@@ -168,6 +179,7 @@ export class KundliController {
     @Res({ passthrough: true }) response: Response,
     @Query('lang') requestedLanguage = 'en',
   ): Promise<StreamableFile> {
+    requirePersonalKundliContext(user);
     const supabaseUserId = typeof user?.sub === 'string' ? user.sub.trim() : '';
 
     if (!supabaseUserId) {

@@ -14,6 +14,7 @@ import {
   destinationFor,
   publicAuthRequest,
   safeCustomerRedirect,
+  safeProfessionalHistoryRedirect,
   type Portal,
   type SessionResult,
 } from "./public-auth";
@@ -55,7 +56,7 @@ export function PortalLoginForm({
     commitPortalSession(result, portal);
     setPassword("");
     const pending = localStorage.getItem("asp_post_login_redirect");
-    const returnTo = safeCustomerRedirect(redirectTo);
+    const returnTo = professional ? safeProfessionalHistoryRedirect(new URLSearchParams(window.location.search).get("returnTo") || redirectTo) : safeCustomerRedirect(redirectTo);
     const destination = portal === "customer" && pending !== "/astrologer/register" ? "/dashboard" : destinationFor(
       result,
       portal,

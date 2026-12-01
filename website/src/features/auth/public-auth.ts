@@ -70,6 +70,10 @@ export function safeCustomerRedirect(value: unknown, fallback = "/dashboard") {
     return fallback;
   }
 }
+export function safeProfessionalHistoryRedirect(value: unknown) {
+  return typeof value === "string" && /^\/astrologer\/kundli\/saved(?:\/[A-Za-z0-9_-]{1,120})?$/.test(value)
+    ? value : "/astrologer/dashboard";
+}
 export function destinationFor(
   result: SessionResult,
   portal: Portal,
@@ -85,7 +89,7 @@ export function destinationFor(
     result.nextStep === "OPEN_ASTROLOGER_DASHBOARD" &&
     result.role === "ASTROLOGER"
   )
-    return "/astrologer/dashboard";
+    return safeProfessionalHistoryRedirect(returnTo);
   if (result.nextStep === "WAIT_FOR_ADMIN_APPROVAL")
     return "/astrologer/pending";
   return "/astrologer/onboarding";

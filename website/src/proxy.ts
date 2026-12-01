@@ -53,6 +53,11 @@ function redirect(
   );
 }
 
+function professionalLoginDestination(path: string) {
+  return startsWithRoute(path, "/astrologer/kundli/saved")
+    ? "/astrologer/login?returnTo=" + encodeURIComponent(path) : "/astrologer/login";
+}
+
 export async function proxy(request: NextRequest) {
   /* CANONICAL_LOCAL_HOST_V3
    * localhost is the single local frontend origin.
@@ -111,10 +116,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (path.startsWith("/astrologer")) {
-      return redirect(
-        request,
-        "/astrologer/login",
-      );
+      return redirect(request, professionalLoginDestination(path));
     }
 
     return redirect(request, "/login");
@@ -131,7 +133,7 @@ export async function proxy(request: NextRequest) {
     const responsePath = path.startsWith("/admin")
       ? "/admin/login"
       : path.startsWith("/astrologer")
-        ? "/astrologer/login"
+        ? professionalLoginDestination(path)
         : "/login";
 
     const response = redirect(
@@ -254,6 +256,12 @@ export async function proxy(request: NextRequest) {
     }
 
     if (!isAstrologerApproved) {
+      // A different active portal is not evidence that this account needs a
+      // new professional registration. Obtain explicit professional proof;
+      // backend guards still decide approval, subscription and ownership.
+      if (startsWithRoute(path, "/astrologer/kundli/saved")) {
+        return redirect(request, professionalLoginDestination(path));
+      }
       return redirect(
         request,
         "/astrologer/register",

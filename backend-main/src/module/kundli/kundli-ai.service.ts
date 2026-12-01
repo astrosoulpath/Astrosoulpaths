@@ -36,6 +36,17 @@ export interface KundliAiAnalysis {
   };
 }
 
+export type KundliAnalysisUsage = {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+};
+export type KundliAnalysisRequestOptions = {
+  singleAttempt?: boolean;
+  onUsage?: (usage: KundliAnalysisUsage) => void;
+};
+
 @Injectable()
 export class KundliAiService {
   private readonly logger = new Logger(KundliAiService.name);
@@ -43,6 +54,7 @@ export class KundliAiService {
   async generateAnalysis(
     report: KundliReport,
     lang = 'en',
+    options: KundliAnalysisRequestOptions = {},
   ): Promise<KundliAiAnalysis> {
     const normalizedLang = lang.trim().toLowerCase() || 'en';
 
@@ -130,10 +142,13 @@ export class KundliAiService {
       gemstoneSuggestion: report.extended?.gemSuggestion ?? null,
     };
 
-    const openai = new OpenAI({ apiKey });
+    const openai = new OpenAI({
+      apiKey,
+      ...(options.singleAttempt ? { maxRetries: 0, timeout: 120000 } : {}),
+    });
 
     try {
-      const response = await openai.responses.create({
+      const request: OpenAI.Responses.ResponseCreateParamsNonStreaming = {
         model,
         store: false,
 
@@ -275,9 +290,33 @@ export class KundliAiService {
         },
 
         max_output_tokens: 2200,
-      });
+        ...(options.singleAttempt
+          ? {
+              service_tier: 'default' as const,
+              reasoning: { effort: 'none' as const },
+            }
+          : {}),
+      };
+      if (
+        options.singleAttempt &&
+        Buffer.byteLength(JSON.stringify(request), 'utf8') > 60000
+      )
+        throw new ServiceUnavailableException(
+          'Interpretation request exceeds its approved size',
+        );
+      const response = await openai.responses.create(request);
 
       const usage = response.usage;
+      options.onUsage?.({
+        model: response.model ?? model,
+        inputTokens: usage?.input_tokens ?? 0,
+        outputTokens: usage?.output_tokens ?? 0,
+        totalTokens: usage?.total_tokens ?? 0,
+      });
+      if (options.singleAttempt && response.status !== 'completed')
+        throw new ServiceUnavailableException(
+          'The interpretation did not complete',
+        );
 
       this.logger.log(
         `cost.openai feature=kundli_analysis input_tokens=${usage?.input_tokens ?? 0} output_tokens=${usage?.output_tokens ?? 0} total_tokens=${usage?.total_tokens ?? 0}`,
@@ -300,7 +339,11 @@ export class KundliAiService {
       const message =
         error instanceof Error ? error.message : 'Unknown OpenAI error';
 
-      this.logger.error(`kundli.ai.failed message=${message}`);
+      this.logger.error(
+        options.singleAttempt
+          ? `kundli.ai.failed class=${error instanceof Error ? error.constructor.name : 'UnknownFailure'}`
+          : `kundli.ai.failed message=${message}`,
+      );
 
       if (error instanceof ServiceUnavailableException) {
         throw error;

@@ -1,3 +1,4 @@
+import { isConfirmedTestManualReport } from './manual-report-provenance';
 import {
   ConflictException,
   ForbiddenException,
@@ -312,7 +313,7 @@ export class AstrologerKundliReportService {
   }
 
   async listFinalForCustomer(customerUserId: string) {
-    return this.prisma.astrologerKundliReport.findMany({
+    const reports = await this.prisma.astrologerKundliReport.findMany({
       where: {
         customerUserId,
         status: AstrologerKundliReportStatus.FINAL,
@@ -324,5 +325,6 @@ export class AstrologerKundliReportService {
         finalizedAt: 'desc',
       },
     });
+    return reports.filter((report) => !isConfirmedTestManualReport(report));
   }
 }

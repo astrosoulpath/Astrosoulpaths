@@ -38,6 +38,7 @@ model ConsultationBirthSharingAudit {
 }
 
 model User {
+  personalKundlis CustomerPersonalKundli[]
   currencyPreference CurrencyPreference?
 
   freeKundliEligibility CustomerFreeKundliEligibility?
@@ -3075,4 +3076,16 @@ model CurrencyPreference {
   countryCode String? @db.VarChar(2)
   updatedAt DateTime @default(now()) @db.Timestamp(3)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Website unlimited personal reports. Historical first-claim/eligibility rows remain untouched.
+model CustomerPersonalKundli {
+  id String @id
+  userId String
+  inputKey String @db.VarChar(64)
+  response Json
+  createdAt DateTime @default(now()) @db.Timestamp(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([userId, inputKey])
+  @@index([userId, createdAt])
 }

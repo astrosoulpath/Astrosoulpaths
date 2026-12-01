@@ -1,3 +1,4 @@
+import { isConfirmedTestManualReport } from './manual-report-provenance';
 ﻿import {
   ConflictException,
   ForbiddenException,
@@ -140,6 +141,10 @@ export class AstrologerKundliReportPdfService {
 
     if (!ownsReport) {
       throw new ForbiddenException('You cannot access this Kundli report.');
+    }
+
+    if (isConfirmedTestManualReport(report)) {
+      throw new NotFoundException('This report is not available for delivery.');
     }
 
     if (report.status !== AstrologerKundliReportStatus.FINAL) {
