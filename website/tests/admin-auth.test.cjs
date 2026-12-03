@@ -522,6 +522,7 @@ test("Admin login renders Google only without Email or Phone controls", () => {
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
   const h = harness({
+    "@/features/admin/auth/AdminEntryBoundary": { AdminEntryBoundary: ({ children }) => children },
     "next/navigation": {
       useRouter: () => ({ replace() {}, refresh() {}, push() {} }),
     },
@@ -590,6 +591,7 @@ function renderLoginState(loading, message) {
   const { renderToStaticMarkup } = require("react-dom/server");
   const values = [loading, message];
   const h = harness({
+    "@/features/admin/auth/AdminEntryBoundary": { AdminEntryBoundary: ({ children }) => children },
     react: {
       useState: () => [values.shift(), () => {}],
       useRef: () => ({ current: null }),
@@ -848,4 +850,47 @@ for(const host of ['127.0.0.2','10.23.4.5','172.16.0.1','192.168.1.5','169.254.1
 for(const host of ['astro-soul-path-backend-sg.onrender.com','api.example.com','[2606:4700:4700::1111]']) test('production accepts public HTTPS Admin API '+host,()=>{
  const h=harness();h.context.process.env.NEXT_PUBLIC_API_BASE_URL='https://'+host;
  assert.equal(h.load(contract).getAdminApiBase(),'https://'+host);
+});
+
+// The form-only fixtures above mock the boundary; these exercise the real gate.
+function renderEntryBoundary(state, response) {
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const states = [state, 0], effects = [], updates = [], routes = [];
+  const h = harness({
+    react: { useState: () => [states.shift(), value => updates.push(value)], useEffect: callback => effects.push(callback) },
+    'next/navigation': { useRouter: () => ({ replace: route => routes.push(route) }) },
+  }, { AbortController, fetch: async () => response });
+  const Boundary = h.load('src/features/admin/auth/AdminEntryBoundary.tsx').AdminEntryBoundary;
+  const html = renderToStaticMarkup(React.createElement(Boundary, null, React.createElement('p', null, 'Anonymous Google form fixture')));
+  return { html, effects, updates, routes };
+}
+test('Admin entry keeps the form hidden while session verification is pending', () => {
+  const h = renderEntryBoundary('checking');
+  assert.match(h.html, /Checking Admin access/);
+  assert.doesNotMatch(h.html, /Anonymous Google form fixture/);
+});
+test('Admin entry renders the form only after anonymous status', () => {
+  assert.match(renderEntryBoundary('anonymous').html, /Anonymous Google form fixture/);
+  const h = renderEntryBoundary('error');
+  assert.match(h.html, /Retry verification/);
+  assert.doesNotMatch(h.html, /Anonymous Google form fixture/);
+});
+test('Admin entry routes only a verified Admin and rejects another role', async () => {
+  for (const role of ['ADMIN', 'CUSTOMER', 'ASTROLOGER']) {
+    const h = renderEntryBoundary('checking', new Response(JSON.stringify({ success: true, authorized: true, role })));
+    const cleanup = h.effects[0]();
+    for (let n = 0; n < 4; n++) await new Promise(setImmediate);
+    if (role === 'ADMIN') assert.deepEqual(h.routes, ['/admin']);
+    else { assert.equal(h.routes.length, 0); assert.ok(h.updates.includes('error')); }
+    cleanup();
+  }
+});
+test('Admin entry accepts a confirmed unauthenticated response without redirecting', async () => {
+  const h = renderEntryBoundary('checking', new Response('{}', { status: 401 }));
+  const cleanup = h.effects[0]();
+  for (let n = 0; n < 4; n++) await new Promise(setImmediate);
+  assert.equal(h.routes.length, 0);
+  assert.ok(h.updates.includes('anonymous'));
+  cleanup();
 });
